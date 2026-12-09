@@ -22,6 +22,7 @@ public class WeaponController : MonoBehaviour
     [SerializeField] private Bullet bulletPrefab;
     [SerializeField, Min(0.01f)] private float fireCooldown = 0.22f;
     [SerializeField, Min(0f)] private float bulletSpeed = 12f;
+    [SerializeField, Min(1)] private int bulletDamage = 1;
     [SerializeField, Min(0f)] private float muzzleDistance = 0.38f;
     [SerializeField, Min(0f)] private float recoilDistance = 0.07f;
     [SerializeField, Min(0f)] private float recoilTime = 0.08f;
@@ -215,6 +216,11 @@ public class WeaponController : MonoBehaviour
 
     private void HandleFire()
     {
+        if (Time.timeScale <= 0f) return;
+
+        // Jangan menembak tepat setelah layar level up ditutup (klik kartu tidak ikut menembak).
+        if (Time.unscaledTime - LevelUpUI.LastClosedUnscaledTime < 0.2f) return;
+
         if (attackAction == null || !attackAction.IsPressed()) return;
         if (isReloading) return;
         if (currentAmmo <= 0)
@@ -231,7 +237,7 @@ public class WeaponController : MonoBehaviour
         if (bulletPrefab != null)
         {
             Bullet bullet = Instantiate(bulletPrefab, muzzle, Quaternion.identity);
-            bullet.Initialize(aim, bulletSpeed);
+            bullet.Initialize(aim, bulletSpeed, bulletDamage);
         }
 
         recoilTimer = recoilTime;
@@ -290,6 +296,43 @@ public class WeaponController : MonoBehaviour
         magazineSize = Mathf.Max(1, size);
         if (refill) RefillAmmo();
         else currentAmmo = Mathf.Min(currentAmmo, magazineSize);
+    }
+
+    /// <summary>Damage peluru saat ini.</summary>
+    public int BulletDamage => bulletDamage;
+
+    /// <summary>Tambah damage peluru (upgrade DMG).</summary>
+    public void AddDamage(int amount)
+    {
+        if (amount <= 0) return;
+        bulletDamage = Mathf.Clamp(bulletDamage + amount, 1, 99);
+    }
+
+    /// <summary>Percepat jeda tembak. factor &lt; 1 = lebih cepat.</summary>
+    public void MultiplyFireCooldown(float factor)
+    {
+        fireCooldown = Mathf.Clamp(fireCooldown * Mathf.Clamp(factor, 0.2f, 2f), 0.05f, 2f);
+    }
+
+    /// <summary>Tambah kapasitas magazine tanpa mengosongkan ammo sekarang.</summary>
+    public void AddMagazine(int amount)
+    {
+        if (amount <= 0) return;
+
+        magazineSize = Mathf.Clamp(magazineSize + amount, 1, 99);
+        if (!isReloading) currentAmmo = Mathf.Min(magazineSize, currentAmmo + amount);
+    }
+
+    /// <summary>Ubah durasi reload. factor &lt; 1 = lebih cepat.</summary>
+    public void MultiplyReloadTime(float factor)
+    {
+        reloadTime = Mathf.Clamp(reloadTime * Mathf.Clamp(factor, 0.2f, 2f), 0.2f, 10f);
+    }
+
+    /// <summary>Ubah kecepatan peluru (upgrade Bullet Speed).</summary>
+    public void MultiplyBulletSpeed(float factor)
+    {
+        bulletSpeed = Mathf.Clamp(bulletSpeed * Mathf.Clamp(factor, 0.2f, 3f), 1f, 40f);
     }
 
     private void UpdateRecoilAndFlash()

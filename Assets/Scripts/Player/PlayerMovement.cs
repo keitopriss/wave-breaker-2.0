@@ -88,6 +88,12 @@ public class PlayerMovement : MonoBehaviour
         UpdateAnimator();
     }
 
+    /// <summary>Pengali kecepatan gerak (dipakai kartu upgrade).</summary>
+    public void MultiplyMoveSpeed(float factor)
+    {
+        moveSpeed = Mathf.Clamp(moveSpeed * Mathf.Clamp(factor, 0.2f, 2f), 1f, 15f);
+    }
+
     private void FixedUpdate()
     {
         if (isDashing)

@@ -7,6 +7,7 @@ using UnityEngine;
 public class Bullet : MonoBehaviour
 {
     [SerializeField, Min(0.1f)] private float lifetime = 2f;
+    [SerializeField, Min(1)] private int damage = 1;
 
     private Rigidbody2D body;
 
@@ -22,7 +23,14 @@ public class Bullet : MonoBehaviour
 
     public void Initialize(Vector2 direction, float speed)
     {
+        Initialize(direction, speed, damage);
+    }
+
+    public void Initialize(Vector2 direction, float speed, int damageAmount)
+    {
         if (body == null) body = GetComponent<Rigidbody2D>();
+
+        damage = Mathf.Max(1, damageAmount);
 
         Vector2 dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.right;
         body.linearVelocity = dir * speed;
@@ -34,7 +42,7 @@ public class Bullet : MonoBehaviour
         if (other.GetComponentInParent<PlayerMovement>() != null) return;
 
         var target = other.GetComponentInParent<TargetDummy>();
-        if (target != null) target.Hit();
+        if (target != null) target.Hit(damage);
 
         Destroy(gameObject);
     }

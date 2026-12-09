@@ -24,14 +24,31 @@ public class TargetDummy : MonoBehaviour
 
     public void Hit()
     {
+        Hit(1);
+    }
+
+    public void Hit(int damage)
+    {
         if (isDown) return;
 
-        health--;
+        health -= Mathf.Max(1, damage);
         StopAllCoroutines();
         StartCoroutine(FlashRoutine());
 
         if (health <= 0)
+        {
+            SpawnOrbs();
             StartCoroutine(RespawnRoutine());
+        }
+    }
+
+    private void SpawnOrbs()
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            Vector3 offset = Random.insideUnitCircle * 0.35f;
+            XpOrb.Spawn(transform.position + offset + new Vector3(0f, 0.25f, 0f), 1);
+        }
     }
 
     private IEnumerator FlashRoutine()
