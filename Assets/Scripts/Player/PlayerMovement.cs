@@ -30,6 +30,7 @@ public class PlayerMovement : MonoBehaviour
 
     private Vector2 moveInput;
     private Vector2 facing = Vector2.down;
+    private int lastHorizontal = 1;
     private bool sideFacing;
     private bool isDashing;
     private float dashTimeLeft;
@@ -75,7 +76,12 @@ public class PlayerMovement : MonoBehaviour
         if (moveInput.sqrMagnitude > 1f) moveInput.Normalize();
 
         if (moveInput.sqrMagnitude > 0.01f)
+        {
             facing = moveInput.normalized;
+
+            if (Mathf.Abs(moveInput.x) > 0.01f)
+                lastHorizontal = moveInput.x > 0f ? 1 : -1;
+        }
 
         UpdateFacing();
         UpdateDash();
@@ -97,15 +103,30 @@ public class PlayerMovement : MonoBehaviour
 
     private void UpdateFacing()
     {
-        bool wantSide = Mathf.Abs(facing.x) >= Mathf.Abs(facing.y) && Mathf.Abs(facing.x) > 0.01f;
+        bool moving = moveInput.sqrMagnitude > 0.01f;
+
+        // Sprite depan hanya untuk gerak ke bawah / diagonal bawah.
+        bool downward = facing.y < -0.01f && Mathf.Abs(facing.y) >= Mathf.Abs(facing.x);
+        bool wantSide = moving && !downward;
+
         if (wantSide != sideFacing)
         {
             sideFacing = wantSide;
             if (animator != null) animator.SetBool("Side", sideFacing);
         }
 
-        if (spriteRenderer != null)
-            spriteRenderer.flipX = sideFacing && facing.x < 0f;
+        if (spriteRenderer == null) return;
+
+        if (!wantSide)
+        {
+            // Diam atau menghadap bawah: selalu tampilan depan.
+            spriteRenderer.flipX = false;
+            return;
+        }
+
+        // Gerak lurus ke atas memakai arah horizontal terakhir.
+        bool faceLeft = Mathf.Abs(facing.x) > 0.01f ? facing.x < 0f : lastHorizontal < 0;
+        spriteRenderer.flipX = faceLeft;
     }
 
     private void UpdateDash()
