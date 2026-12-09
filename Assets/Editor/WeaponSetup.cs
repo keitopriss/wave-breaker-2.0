@@ -13,6 +13,7 @@ using UnityEngine.SceneManagement;
 /// 2. Membuat prefab peluru dan target dummy.
 /// 3. Memasang WeaponPivot + Pistol + MuzzleFlash ke Player.
 /// 4. Menaruh 3 target dummy di scene.
+/// 5. Memasang AmmoHud (panel + angka 6/6 + ikon peluru) di atas kepala player.
 ///
 /// Jalankan: Tools > Wave Breaker > Setup Pistol
 /// Batch   : -executeMethod WeaponSetup.Run
@@ -228,6 +229,31 @@ public static class WeaponSetup
         AssignReference(serialized, "spriteDiagUp", LoadSprite("pistol_diag_up"));
         AssignReference(serialized, "spriteDiagDown", LoadSprite("pistol_diag_down"));
         AssignReference(serialized, "bulletPrefab", bulletPrefab);
+        SetInt(serialized, "magazineSize", 6);
+        SetFloat(serialized, "reloadTime", 1.5f);
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+
+        SetupAmmoHud(player, weapon);
+    }
+
+    private static void SetupAmmoHud(GameObject player, WeaponController weapon)
+    {
+        var existing = player.transform.Find("AmmoHud");
+        if (existing != null)
+            UnityEngine.Object.DestroyImmediate(existing.gameObject);
+
+        var hudGo = new GameObject("AmmoHud");
+        hudGo.transform.SetParent(player.transform, false);
+        hudGo.transform.localPosition = new Vector3(0f, 1.12f, 0f);
+
+        var hud = hudGo.AddComponent<AmmoHud>();
+
+        var serialized = new SerializedObject(hud);
+        AssignReference(serialized, "weapon", weapon);
+        AssignReference(serialized, "followTarget", player.transform);
+        SetVector3(serialized, "offset", new Vector3(0f, 1.3f, 0f));
+        SetFloat(serialized, "pixelsPerUnit", 20f);
+        SetInt(serialized, "sortingOrder", 25);
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
@@ -317,6 +343,35 @@ public static class WeaponSetup
                         if (serialized.FindProperty(field)?.objectReferenceValue == null)
                             problems.Add("WeaponController." + field + " belum di-assign.");
                     }
+
+                    if (serialized.FindProperty("magazineSize")?.intValue != 6)
+                        problems.Add("WeaponController.magazineSize harus 6.");
+
+                    if (!Mathf.Approximately(serialized.FindProperty("reloadTime")?.floatValue ?? -1f, 1.5f))
+                        problems.Add("WeaponController.reloadTime harus 1.5 detik.");
+                }
+
+                var hud = player.transform.Find("AmmoHud");
+                if (hud == null)
+                {
+                    problems.Add("Player tanpa AmmoHud.");
+                }
+                else
+                {
+                    var ammoHud = hud.GetComponent<AmmoHud>();
+                    if (ammoHud == null)
+                    {
+                        problems.Add("AmmoHud tanpa komponen AmmoHud.");
+                    }
+                    else
+                    {
+                        var hudSerialized = new SerializedObject(ammoHud);
+                        foreach (var field in new[] { "weapon", "followTarget" })
+                        {
+                            if (hudSerialized.FindProperty(field)?.objectReferenceValue == null)
+                                problems.Add("AmmoHud." + field + " belum di-assign.");
+                        }
+                    }
                 }
 
                 var flash = pivot.Find("MuzzleFlash");
@@ -351,6 +406,27 @@ public static class WeaponSetup
         var property = serialized.FindProperty(propertyName);
         if (property != null)
             property.objectReferenceValue = value;
+    }
+
+    private static void SetInt(SerializedObject serialized, string propertyName, int value)
+    {
+        var property = serialized.FindProperty(propertyName);
+        if (property != null)
+            property.intValue = value;
+    }
+
+    private static void SetFloat(SerializedObject serialized, string propertyName, float value)
+    {
+        var property = serialized.FindProperty(propertyName);
+        if (property != null)
+            property.floatValue = value;
+    }
+
+    private static void SetVector3(SerializedObject serialized, string propertyName, Vector3 value)
+    {
+        var property = serialized.FindProperty(propertyName);
+        if (property != null)
+            property.vector3Value = value;
     }
 
     private static void DeleteAssetSafe(string path)

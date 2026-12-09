@@ -27,6 +27,12 @@ public class WeaponController : MonoBehaviour
     [SerializeField, Min(0f)] private float recoilTime = 0.08f;
     [SerializeField, Min(0f)] private float flashTime = 0.05f;
 
+    [Header("Amunisi")]
+    [SerializeField, Min(1)] private int magazineSize = 6;
+    [SerializeField, Min(0.01f)] private float reloadTime = 1.5f;
+    [SerializeField, Min(0f)] private float reloadShakeAmplitude = 0.02f;
+    [SerializeField, Min(0f)] private float reloadShakeFrequency = 55f;
+
     private InputAction attackAction;
     private Camera targetCamera;
     private Vector2 aim = Vector2.right;
@@ -35,6 +41,26 @@ public class WeaponController : MonoBehaviour
     private float recoilTimer;
     private float flashTimer;
     private int currentSector = -1;
+
+    private int currentAmmo;
+    private bool isReloading;
+    private float reloadTimer;
+
+    /// <summary>Amunisi di magazine saat ini (0 - MagazineSize).</summary>
+    public int CurrentAmmo => currentAmmo;
+
+    /// <summary>Kapasitas magazine (default 6).</summary>
+    public int MagazineSize => Mathf.Max(1, magazineSize);
+
+    /// <summary>True saat pistol sedang di-reload.</summary>
+    public bool IsReloading => isReloading;
+
+    /// <summary>Progres reload 0..1 (0 kalau tidak sedang reload).</summary>
+    public float ReloadProgress =>
+        isReloading ? Mathf.Clamp01(reloadTimer / Mathf.Max(0.01f, reloadTime)) : 0f;
+
+    /// <summary>Durasi reload dalam detik.</summary>
+    public float ReloadTime => reloadTime;
 
     private void Awake()
     {
@@ -45,7 +71,9 @@ public class WeaponController : MonoBehaviour
         if (weaponPivot == null) weaponPivot = transform.parent;
 
         baseWeaponLocalPosition = transform.localPosition;
+        currentAmmo = MagazineSize;
         ApplySector(0);
+        EnsureAmmoHud();
     }
 
     private void OnEnable()
@@ -62,9 +90,32 @@ public class WeaponController : MonoBehaviour
         attackAction?.Disable();
     }
 
+    /// <summary>
+    /// Pastikan HUD ammo ada. Kalau scene belum punya objek AmmoHud
+    /// (mis. scene lama), buat otomatis saat Play supaya indikator tetap tampil.
+    /// </summary>
+    private void EnsureAmmoHud()
+    {
+        Transform root = player != null ? player.transform.root : transform.root;
+
+        var existing = root.GetComponentInChildren<AmmoHud>(true);
+        if (existing != null)
+        {
+            existing.Configure(this, root);
+            return;
+        }
+
+        var hudGo = new GameObject("AmmoHud");
+        hudGo.transform.SetParent(root, false);
+
+        var hud = hudGo.AddComponent<AmmoHud>();
+        hud.Configure(this, root);
+    }
+
     private void Update()
     {
         aim = ReadAim();
+        UpdateReload();
         UpdatePose();
         UpdateRecoilAndFlash();
         HandleFire();
@@ -103,8 +154,19 @@ public class WeaponController : MonoBehaviour
 
         bool sideBody = player != null && player.IsSideFacing;
         float handX = sideBody ? 0.25f : 0.31f;
+        float handY = -0.19f;
+
         if (aim.x < -0.01f) handX = -handX;
-        weaponPivot.localPosition = new Vector3(handX, -0.19f, 0f);
+
+        // Getar kecil selama reload supaya terasa pistol sedang diisi.
+        if (isReloading && reloadShakeAmplitude > 0f && reloadShakeFrequency > 0f)
+        {
+            float phase = Time.time * reloadShakeFrequency;
+            handX += Mathf.Sin(phase * 0.7f) * reloadShakeAmplitude * 0.5f;
+            handY += Mathf.Sin(phase) * reloadShakeAmplitude;
+        }
+
+        weaponPivot.localPosition = new Vector3(handX, handY, 0f);
     }
 
     private void ApplySector(int sector)
@@ -154,9 +216,16 @@ public class WeaponController : MonoBehaviour
     private void HandleFire()
     {
         if (attackAction == null || !attackAction.IsPressed()) return;
+        if (isReloading) return;
+        if (currentAmmo <= 0)
+        {
+            StartReload();
+            return;
+        }
         if (Time.time < nextFireTime) return;
 
         nextFireTime = Time.time + fireCooldown;
+        currentAmmo--;
 
         Vector3 muzzle = GetMuzzlePosition();
         if (bulletPrefab != null)
@@ -173,6 +242,54 @@ public class WeaponController : MonoBehaviour
             flashRenderer.enabled = true;
             flashRenderer.transform.position = muzzle;
         }
+
+        if (currentAmmo <= 0) StartReload();
+    }
+
+    private void StartReload()
+    {
+        if (isReloading) return;
+
+        isReloading = true;
+        reloadTimer = 0f;
+        flashTimer = 0f;
+        if (flashRenderer != null) flashRenderer.enabled = false;
+    }
+
+    private void UpdateReload()
+    {
+        if (!isReloading)
+        {
+            // Jaga-jaga kalau magazine dikosongkan dari luar (mis. upgrade).
+            if (currentAmmo <= 0) StartReload();
+            return;
+        }
+
+        reloadTimer += Time.deltaTime;
+        if (reloadTimer < reloadTime) return;
+
+        isReloading = false;
+        reloadTimer = 0f;
+        currentAmmo = MagazineSize;
+
+        // Beri jeda kecil supaya tidak menembak di frame yang sama dengan selesainya reload.
+        nextFireTime = Time.time + 0.05f;
+    }
+
+    /// <summary>Isi magazine penuh dan batalkan reload (dipakai upgrade/pickup nanti).</summary>
+    public void RefillAmmo()
+    {
+        isReloading = false;
+        reloadTimer = 0f;
+        currentAmmo = MagazineSize;
+    }
+
+    /// <summary>Ubah kapasitas magazine saat runtime (mis. kartu upgrade).</summary>
+    public void SetMagazineSize(int size, bool refill = true)
+    {
+        magazineSize = Mathf.Max(1, size);
+        if (refill) RefillAmmo();
+        else currentAmmo = Mathf.Min(currentAmmo, magazineSize);
     }
 
     private void UpdateRecoilAndFlash()
