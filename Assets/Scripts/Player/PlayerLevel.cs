@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -22,12 +23,31 @@ public class PlayerLevel : MonoBehaviour
     private int pendingLevelUps;
     private bool levelUpOpen;
 
+    private readonly Dictionary<string, int> upgradeCounts = new Dictionary<string, int>();
+    private readonly List<string> upgradeOrder = new List<string>();
+
     public int Level => level;
     public int Xp => xp;
     public int XpToNext => xpToNext;
     public float XpNormalized => xpToNext > 0 ? Mathf.Clamp01((float)xp / xpToNext) : 0f;
     public float PickupRadius => pickupRadius;
     public int PendingLevelUps => pendingLevelUps;
+
+    /// <summary>Jumlah tiap upgrade yang sudah diambil (id kartu -> jumlah).</summary>
+    public IReadOnlyDictionary<string, int> UpgradeCounts => upgradeCounts;
+
+    /// <summary>Urutan id upgrade sesuai pertama kali diambil (untuk tampilan menu buff).</summary>
+    public IReadOnlyList<string> UpgradeOrder => upgradeOrder;
+
+    public int TotalUpgrades
+    {
+        get
+        {
+            int total = 0;
+            foreach (var pair in upgradeCounts) total += pair.Value;
+            return total;
+        }
+    }
 
     public PlayerHealth Health { get; private set; }
     public PlayerMovement Movement { get; private set; }
@@ -69,6 +89,20 @@ public class PlayerLevel : MonoBehaviour
         pickupRadius = Mathf.Max(0.5f, pickupRadius * Mathf.Max(0.01f, factor));
     }
 
+    /// <summary>Catat upgrade yang diambil supaya bisa ditampilkan di menu buff.</summary>
+    private void RecordUpgrade(UpgradeOption option)
+    {
+        if (option == null) return;
+
+        if (!upgradeCounts.TryGetValue(option.Id, out int count))
+        {
+            count = 0;
+            upgradeOrder.Add(option.Id);
+        }
+
+        upgradeCounts[option.Id] = count + 1;
+    }
+
     private void TryOpenLevelUp()
     {
         if (levelUpOpen || pendingLevelUps <= 0) return;
@@ -80,7 +114,9 @@ public class PlayerLevel : MonoBehaviour
             while (pendingLevelUps > 0)
             {
                 pendingLevelUps--;
-                UpgradeLibrary.Apply(UpgradeLibrary.RollThree()[0], this);
+                var fallback = UpgradeLibrary.RollThree()[0];
+                RecordUpgrade(fallback);
+                UpgradeLibrary.Apply(fallback, this);
             }
             return;
         }
@@ -91,6 +127,7 @@ public class PlayerLevel : MonoBehaviour
 
     private void OnUpgradeChosen(UpgradeOption option)
     {
+        RecordUpgrade(option);
         UpgradeLibrary.Apply(option, this);
         pendingLevelUps = Mathf.Max(0, pendingLevelUps - 1);
 

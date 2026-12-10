@@ -37,5 +37,12 @@ public static class WaveBreakerBootstrap
             uiGo.transform.SetParent(cam.transform, false);
             uiGo.AddComponent<LevelUpUI>();
         }
+
+        if (cam.GetComponentInChildren<BuffMenuUI>(true) == null)
+        {
+            var buffGo = new GameObject("BuffMenuUI");
+            buffGo.transform.SetParent(cam.transform, false);
+            buffGo.AddComponent<BuffMenuUI>();
+        }
     }
 }

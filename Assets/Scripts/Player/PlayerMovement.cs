@@ -170,4 +170,7 @@ public class PlayerMovement : MonoBehaviour
 
     /// <summary>True jika sprite badan sedang memakai tampilan samping.</summary>
     public bool IsSideFacing => sideFacing;
+
+    /// <summary>Kecepatan gerak saat ini (upgrade Move Speed mengubah ini).</summary>
+    public float MoveSpeed => moveSpeed;
 }

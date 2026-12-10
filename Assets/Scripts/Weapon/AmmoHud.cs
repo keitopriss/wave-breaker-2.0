@@ -1,8 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Indikator ammo bergaya pixel di atas kepala player:
-/// panel gelap + angka "sekarang/kapasitas" + ikon peluru.
+/// Indikator ammo bergaya pixel di bawah bar HP (kiri atas layar):
+/// angka "sekarang/kapasitas" + ikon peluru, tanpa panel.
 /// Semua gambar dibuat runtime ke satu Texture2D kecil (Point filter),
 /// jadi tidak butuh aset art atau prefab tambahan.
 /// </summary>
@@ -10,12 +10,11 @@ public class AmmoHud : MonoBehaviour
 {
     [Header("Referensi")]
     [SerializeField] private WeaponController weapon;
-    [SerializeField] private Transform followTarget;
 
     [Header("Tata Letak")]
-    [SerializeField] private Vector3 offset = new Vector3(0f, 1.3f, 0f);
-    [SerializeField, Min(1f)] private float pixelsPerUnit = 20f;
-    [SerializeField] private int sortingOrder = 25;
+    [SerializeField, Min(1f)] private float pixelsPerUnit = ScreenHud.DefaultPixelsPerUnit;
+    [SerializeField, Min(0f)] private float gapBelowHealthBar = 0.14f;
+    [SerializeField] private int sortingOrder = 105;
 
     [Header("Reload")]
     [SerializeField, Min(0.1f)] private float blinkSpeed = 8f;
@@ -28,6 +27,9 @@ public class AmmoHud : MonoBehaviour
     private const int GlyphWidth = 3;
     private const int GlyphHeight = 5;
     private const int GlyphAdvance = GlyphWidth + 1;
+    private const int TextScale = 2;
+    private const int HintGap = 2;
+    private const string HintText = "TAB = BUFF";
 
     private static readonly string[] DigitGlyphs =
     {
@@ -58,25 +60,23 @@ public class AmmoHud : MonoBehaviour
         "00100"
     };
 
-    private static readonly Color32 PanelFill = new Color32(26, 21, 19, 215);
-    private static readonly Color32 PanelBorder = new Color32(201, 151, 63, 255);
-    private static readonly Color32 PanelBorderBlink = new Color32(255, 208, 100, 255);
-    private static readonly Color32 PanelBorderDim = new Color32(122, 88, 40, 255);
-
     private static readonly Color32 BulletOutline = new Color32(92, 58, 26, 255);
     private static readonly Color32 BulletBody = new Color32(232, 179, 60, 255);
     private static readonly Color32 BulletLight = new Color32(255, 240, 172, 255);
     private static readonly Color32 BulletShadow = new Color32(168, 112, 40, 255);
 
-    private static readonly Color32 EmptyOutline = new Color32(74, 60, 50, 150);
-    private static readonly Color32 EmptyFill = new Color32(52, 42, 37, 110);
+    private static readonly Color32 EmptyOutline = new Color32(74, 60, 50, 160);
+    private static readonly Color32 EmptyOutlineBlink = new Color32(158, 126, 82, 220);
+    private static readonly Color32 EmptyFill = new Color32(52, 42, 37, 120);
 
     private static readonly Color32 TextColor = new Color32(246, 232, 200, 255);
     private static readonly Color32 TextReloadColor = new Color32(255, 214, 120, 255);
-    private static readonly Color32 TextShadow = new Color32(18, 14, 12, 220);
+    private static readonly Color32 TextShadow = new Color32(18, 14, 12, 230);
+    private static readonly Color32 HintColor = new Color32(216, 202, 174, 150);
     private static readonly Color32 Transparent = new Color32(0, 0, 0, 0);
 
     private SpriteRenderer canvasRenderer;
+    private Camera hudCamera;
     private Texture2D texture;
     private Sprite sprite;
     private Color32[] pixels;
@@ -86,12 +86,17 @@ public class AmmoHud : MonoBehaviour
     private int lastFilled = -1;
     private bool lastReloading;
     private bool lastBlink;
+    private float builtPixelsPerUnit = -1f;
 
     private void Awake()
     {
         if (weapon == null) weapon = GetComponentInParent<WeaponController>();
-        if (followTarget == null) followTarget = transform.parent;
-        if (followTarget == null && weapon != null) followTarget = weapon.transform.root;
+
+        hudCamera = GetComponentInParent<Camera>();
+        if (hudCamera == null) hudCamera = Camera.main;
+
+        if (hudCamera != null && transform.parent != hudCamera.transform)
+            transform.SetParent(hudCamera.transform, false);
 
         var canvas = new GameObject("AmmoHudCanvas");
         canvas.transform.SetParent(transform, false);
@@ -100,19 +105,26 @@ public class AmmoHud : MonoBehaviour
         canvasRenderer.sortingOrder = sortingOrder;
     }
 
-    /// <summary>Dipakai WeaponController saat HUD belum ada di scene.</summary>
-    public void Configure(WeaponController owner, Transform target)
+    /// <summary>Dipakai WeaponController saat HUD dibuat otomatis.</summary>
+    public void Configure(WeaponController owner)
     {
         weapon = owner;
-        followTarget = target;
     }
 
     private void LateUpdate()
     {
-        if (weapon == null || canvasRenderer == null) return;
+        if (weapon == null) return;
 
-        if (followTarget != null)
-            transform.position = followTarget.position + offset;
+        if (hudCamera == null) hudCamera = Camera.main;
+
+        // Jaga-jaga kalau HUD dibuat sebelum kamera siap (scene lama / parent player).
+        if (hudCamera != null && transform.parent != hudCamera.transform)
+            transform.SetParent(hudCamera.transform, false);
+
+        ScreenHud.HudLayout layout = ScreenHud.GetLayout(hudCamera);
+        pixelsPerUnit = Mathf.Max(1f, layout.PixelsPerUnit);
+
+        if (canvasRenderer == null) return;
 
         int capacity = weapon.MagazineSize;
         bool reloading = weapon.IsReloading;
@@ -123,33 +135,59 @@ public class AmmoHud : MonoBehaviour
 
         bool blink = Mathf.Sin(Time.time * blinkSpeed * Mathf.PI * 2f) > 0f;
 
-        if (capacity == builtCapacity && filled == lastFilled && reloading == lastReloading && (!reloading || blink == lastBlink))
-            return;
+        if (capacity != builtCapacity || filled != lastFilled || reloading != lastReloading ||
+            (!reloading || blink != lastBlink) || !Mathf.Approximately(pixelsPerUnit, builtPixelsPerUnit))
+        {
+            Redraw(filled, capacity, reloading, blink);
+        }
 
-        Redraw(filled, capacity, reloading, blink);
+        Position(layout);
+    }
+
+    /// <summary>Tempatkan panel ammo: rata kiri dengan HP bar, tepat di bawahnya.</summary>
+    private void Position(ScreenHud.HudLayout layout)
+    {
+        canvasRenderer.sortingOrder = sortingOrder;
+
+        float width = textureWidth / pixelsPerUnit;
+        float height = textureHeight / pixelsPerUnit;
+
+        float x = layout.LeftEdge + width * 0.5f;
+        float top = layout.HpCenterY - layout.HpHeight * 0.5f - gapBelowHealthBar;
+        float y = top - height * 0.5f;
+
+        transform.localPosition = new Vector3(x, y, 1f);
     }
 
     private void Redraw(int filled, int capacity, bool reloading, bool blink)
     {
         string ammoText = filled + "/" + capacity;
-        int textWidth = MeasureText(ammoText);
+        int textWidth = MeasureText(ammoText, TextScale);
+        int textHeight = GlyphHeight * TextScale;
+        int contentHeight = Mathf.Max(PipHeight, textHeight);
+
         int pipWidth = capacity * PipWidth + Mathf.Max(0, capacity - 1) * PipGap;
-        int width = Padding * 2 + textWidth + TextGap + pipWidth;
-        int height = PipHeight + Padding * 2;
+        int contentWidth = textWidth + TextGap + pipWidth;
+        int hintWidth = MeasureText(HintText, 1);
+        int width = Mathf.Max(contentWidth, hintWidth) + Padding * 2;
+
+        int hintY = 1;
+        int contentBase = hintY + GlyphHeight + HintGap;
+        int height = contentBase + contentHeight + 1;
 
         EnsureCanvas(width, height);
 
         for (int i = 0; i < pixels.Length; i++) pixels[i] = Transparent;
 
-        DrawPanel(width, height, reloading, blink);
-
-        int textY = Padding + (PipHeight - GlyphHeight) / 2;
+        int textY = contentBase + (contentHeight - textHeight) / 2;
         DrawText(ammoText, Padding, textY, reloading);
 
         int pipX = Padding + textWidth + TextGap;
-        int pipY = Padding;
+        int pipY = contentBase + (contentHeight - PipHeight) / 2;
         for (int i = 0; i < capacity; i++)
-            DrawPip(pipX + i * (PipWidth + PipGap), pipY, i < filled);
+            DrawPip(pipX + i * (PipWidth + PipGap), pipY, i < filled, reloading && blink);
+
+        DrawHint(Padding, hintY);
 
         texture.SetPixels32(pixels);
         texture.Apply(false, false);
@@ -158,11 +196,14 @@ public class AmmoHud : MonoBehaviour
         lastFilled = filled;
         lastReloading = reloading;
         lastBlink = blink;
+        builtPixelsPerUnit = pixelsPerUnit;
     }
 
     private void EnsureCanvas(int width, int height)
     {
-        if (texture != null && width == textureWidth && height == textureHeight)
+        bool ppuChanged = !Mathf.Approximately(builtPixelsPerUnit, pixelsPerUnit);
+
+        if (texture != null && width == textureWidth && height == textureHeight && !ppuChanged)
         {
             if (pixels == null || pixels.Length != width * height)
                 pixels = new Color32[width * height];
@@ -187,45 +228,27 @@ public class AmmoHud : MonoBehaviour
         sprite.name = "AmmoHudSprite";
 
         canvasRenderer.sprite = sprite;
-    }
-
-    private void DrawPanel(int width, int height, bool reloading, bool blink)
-    {
-        Color32 border = !reloading ? PanelBorder : (blink ? PanelBorderBlink : PanelBorderDim);
-
-        for (int y = 0; y < height; y++)
-        {
-            for (int x = 0; x < width; x++)
-            {
-                bool edgeX = x == 0 || x == width - 1;
-                bool edgeY = y == 0 || y == height - 1;
-                bool corner = edgeX && edgeY;
-
-                if (corner) continue;
-
-                Px(x, y, edgeX || edgeY ? border : PanelFill);
-            }
-        }
+        builtPixelsPerUnit = pixelsPerUnit;
     }
 
     private void DrawText(string text, int x, int y, bool reloading)
     {
-        // Bayangan dulu supaya angka tetap terbaca di atas panel.
-        DrawTextPass(text, x, y, TextShadow, 1);
-        DrawTextPass(text, x, y, reloading ? TextReloadColor : TextColor, 0);
+        // Bayangan dulu supaya angka tetap terbaca walau tanpa panel.
+        DrawTextPass(text, x, y, TextShadow, 1, TextScale);
+        DrawTextPass(text, x, y, reloading ? TextReloadColor : TextColor, 0, TextScale);
     }
 
-    private void DrawTextPass(string text, int x, int y, Color32 color, int offset)
+    private void DrawTextPass(string text, int x, int y, Color32 color, int offset, int scale)
     {
         for (int i = 0; i < text.Length; i++)
         {
             string glyph = GlyphFor(text[i]);
-            if (glyph != null) DrawGlyph(glyph, x, y, color, offset);
-            x += GlyphAdvance;
+            if (glyph != null) DrawGlyph(glyph, x, y, color, offset, scale);
+            x += GlyphAdvance * scale;
         }
     }
 
-    private void DrawGlyph(string glyph, int x, int y, Color32 color, int offset)
+    private void DrawGlyph(string glyph, int x, int y, Color32 color, int offset, int scale)
     {
         for (int row = 0; row < GlyphHeight; row++)
         {
@@ -233,15 +256,32 @@ public class AmmoHud : MonoBehaviour
             {
                 if (glyph[row * GlyphWidth + col] != '1') continue;
 
-                int px = x + col + offset;
-                int py = y + (GlyphHeight - 1 - row) - offset;
-                Px(px, py, color);
+                int px = x + col * scale + offset;
+                int py = y + (GlyphHeight - 1 - row) * scale - offset;
+                FillPx(px, py, color, scale);
             }
         }
     }
 
-    private void DrawPip(int x, int y, bool filled)
+    private void FillPx(int x, int y, Color32 color, int scale)
     {
+        for (int yy = 0; yy < scale; yy++)
+        {
+            for (int xx = 0; xx < scale; xx++)
+                Px(x + xx, y + yy, color);
+        }
+    }
+
+    private void DrawHint(int x, int y)
+    {
+        DrawTextPass(HintText, x, y, TextShadow, 1, 1);
+        DrawTextPass(HintText, x, y, HintColor, 0, 1);
+    }
+
+    private void DrawPip(int x, int y, bool filled, bool emptyBlink)
+    {
+        Color32 emptyOutline = emptyBlink ? EmptyOutlineBlink : EmptyOutline;
+
         for (int row = 0; row < PipHeight; row++)
         {
             string maskRow = PipMask[row];
@@ -264,7 +304,7 @@ public class AmmoHud : MonoBehaviour
                 }
                 else
                 {
-                    color = cell == '1' ? EmptyOutline : EmptyFill;
+                    color = cell == '1' ? emptyOutline : EmptyFill;
                 }
 
                 Px(x + col, y + (PipHeight - 1 - row), color);
@@ -278,16 +318,26 @@ public class AmmoHud : MonoBehaviour
         pixels[y * textureWidth + x] = color;
     }
 
-    private static int MeasureText(string text)
+    private static int MeasureText(string text, int scale)
     {
-        return text.Length * GlyphAdvance - 1;
+        return text.Length * GlyphAdvance * scale - scale;
     }
 
     private static string GlyphFor(char c)
     {
         if (c >= '0' && c <= '9') return DigitGlyphs[c - '0'];
-        if (c == '/') return SlashGlyph;
-        return null;
+
+        switch (c)
+        {
+            case '/': return SlashGlyph;
+            case 'A': return "111101111101101";
+            case 'B': return "111101110101111";
+            case 'F': return "111100111100100";
+            case 'T': return "111010010010010";
+            case 'U': return "101101101101111";
+            case '=': return "000111000111000";
+            default: return null;
+        }
     }
 
     private void OnDestroy()

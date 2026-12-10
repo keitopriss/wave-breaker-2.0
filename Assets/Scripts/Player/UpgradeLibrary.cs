@@ -35,7 +35,7 @@ public sealed class UpgradeOption
 /// </summary>
 public static class UpgradeLibrary
 {
-    private static readonly UpgradeOption[] Pool =
+    private static readonly UpgradeOption[] Options =
     {
         new UpgradeOption("damage", "DAMAGE", "+1", UpgradeIcon.Damage),
         new UpgradeOption("firerate", "FIRE RATE", "+12%", UpgradeIcon.FireRate),
@@ -47,12 +47,27 @@ public static class UpgradeLibrary
         new UpgradeOption("pickup", "PICKUP", "+30%", UpgradeIcon.Pickup)
     };
 
-    private static readonly List<UpgradeOption> Buffer = new List<UpgradeOption>(Pool.Length);
+    private static readonly List<UpgradeOption> Buffer = new List<UpgradeOption>(Options.Length);
+
+    /// <summary>Semua kartu yang tersedia (dipakai menu buff / tooltip).</summary>
+    public static IReadOnlyList<UpgradeOption> All => Options;
+
+    public static UpgradeOption GetById(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return null;
+
+        for (int i = 0; i < Options.Length; i++)
+        {
+            if (Options[i].Id == id) return Options[i];
+        }
+
+        return null;
+    }
 
     public static UpgradeOption[] RollThree()
     {
         Buffer.Clear();
-        Buffer.AddRange(Pool);
+        Buffer.AddRange(Options);
 
         // Fisher-Yates supaya pilihan benar-benar acak.
         for (int i = Buffer.Count - 1; i > 0; i--)

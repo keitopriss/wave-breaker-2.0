@@ -94,23 +94,24 @@ public class WeaponController : MonoBehaviour
     /// <summary>
     /// Pastikan HUD ammo ada. Kalau scene belum punya objek AmmoHud
     /// (mis. scene lama), buat otomatis saat Play supaya indikator tetap tampil.
+    /// HUD sekarang menempel di kamera (bukan di atas kepala player).
     /// </summary>
     private void EnsureAmmoHud()
     {
-        Transform root = player != null ? player.transform.root : transform.root;
-
-        var existing = root.GetComponentInChildren<AmmoHud>(true);
+        var existing = FindAnyObjectByType<AmmoHud>(FindObjectsInactive.Include);
         if (existing != null)
         {
-            existing.Configure(this, root);
+            existing.Configure(this);
             return;
         }
 
+        var cam = Camera.main;
+
         var hudGo = new GameObject("AmmoHud");
-        hudGo.transform.SetParent(root, false);
+        if (cam != null) hudGo.transform.SetParent(cam.transform, false);
 
         var hud = hudGo.AddComponent<AmmoHud>();
-        hud.Configure(this, root);
+        hud.Configure(this);
     }
 
     private void Update()
@@ -218,8 +219,10 @@ public class WeaponController : MonoBehaviour
     {
         if (Time.timeScale <= 0f) return;
 
-        // Jangan menembak tepat setelah layar level up ditutup (klik kartu tidak ikut menembak).
+        // Jangan menembak tepat setelah layar level up / menu buff ditutup.
         if (Time.unscaledTime - LevelUpUI.LastClosedUnscaledTime < 0.2f) return;
+        if (Time.unscaledTime - BuffMenuUI.LastClosedUnscaledTime < 0.2f) return;
+        if (BuffMenuUI.IsOpen) return;
 
         if (attackAction == null || !attackAction.IsPressed()) return;
         if (isReloading) return;
@@ -300,6 +303,12 @@ public class WeaponController : MonoBehaviour
 
     /// <summary>Damage peluru saat ini.</summary>
     public int BulletDamage => bulletDamage;
+
+    /// <summary>Jeda antar tembakan (detik).</summary>
+    public float FireCooldown => fireCooldown;
+
+    /// <summary>Kecepatan peluru saat ini.</summary>
+    public float BulletSpeed => bulletSpeed;
 
     /// <summary>Tambah damage peluru (upgrade DMG).</summary>
     public void AddDamage(int amount)

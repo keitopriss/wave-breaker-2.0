@@ -13,7 +13,7 @@ using UnityEngine.SceneManagement;
 /// 2. Membuat prefab peluru dan target dummy.
 /// 3. Memasang WeaponPivot + Pistol + MuzzleFlash ke Player.
 /// 4. Menaruh 3 target dummy di scene.
-/// 5. Memasang AmmoHud (panel + angka 6/6 + ikon peluru) di atas kepala player.
+/// 5. Memasang AmmoHud (angka 6/6 + ikon peluru) di bawah bar HP.
 ///
 /// Jalankan: Tools > Wave Breaker > Setup Pistol
 /// Batch   : -executeMethod WeaponSetup.Run
@@ -233,27 +233,29 @@ public static class WeaponSetup
         SetFloat(serialized, "reloadTime", 1.5f);
         serialized.ApplyModifiedPropertiesWithoutUndo();
 
-        SetupAmmoHud(player, weapon);
+        SetupAmmoHud(weapon);
     }
 
-    private static void SetupAmmoHud(GameObject player, WeaponController weapon)
+    private static void SetupAmmoHud(WeaponController weapon)
     {
-        var existing = player.transform.Find("AmmoHud");
-        if (existing != null)
-            UnityEngine.Object.DestroyImmediate(existing.gameObject);
+        foreach (var old in UnityEngine.Object.FindObjectsByType<AmmoHud>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (old != null)
+                UnityEngine.Object.DestroyImmediate(old.gameObject);
+        }
+
+        var cam = Camera.main;
 
         var hudGo = new GameObject("AmmoHud");
-        hudGo.transform.SetParent(player.transform, false);
-        hudGo.transform.localPosition = new Vector3(0f, 1.12f, 0f);
+        if (cam != null) hudGo.transform.SetParent(cam.transform, false);
 
         var hud = hudGo.AddComponent<AmmoHud>();
 
         var serialized = new SerializedObject(hud);
         AssignReference(serialized, "weapon", weapon);
-        AssignReference(serialized, "followTarget", player.transform);
-        SetVector3(serialized, "offset", new Vector3(0f, 1.3f, 0f));
         SetFloat(serialized, "pixelsPerUnit", 20f);
-        SetInt(serialized, "sortingOrder", 25);
+        SetFloat(serialized, "gapBelowHealthBar", 0.14f);
+        SetInt(serialized, "sortingOrder", 105);
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
@@ -351,27 +353,19 @@ public static class WeaponSetup
                         problems.Add("WeaponController.reloadTime harus 1.5 detik.");
                 }
 
-                var hud = player.transform.Find("AmmoHud");
+                var hud = UnityEngine.Object.FindAnyObjectByType<AmmoHud>(FindObjectsInactive.Include);
                 if (hud == null)
                 {
-                    problems.Add("Player tanpa AmmoHud.");
+                    problems.Add("Scene tanpa AmmoHud.");
                 }
                 else
                 {
-                    var ammoHud = hud.GetComponent<AmmoHud>();
-                    if (ammoHud == null)
-                    {
-                        problems.Add("AmmoHud tanpa komponen AmmoHud.");
-                    }
-                    else
-                    {
-                        var hudSerialized = new SerializedObject(ammoHud);
-                        foreach (var field in new[] { "weapon", "followTarget" })
-                        {
-                            if (hudSerialized.FindProperty(field)?.objectReferenceValue == null)
-                                problems.Add("AmmoHud." + field + " belum di-assign.");
-                        }
-                    }
+                    var hudSerialized = new SerializedObject(hud);
+                    if (hudSerialized.FindProperty("weapon")?.objectReferenceValue == null)
+                        problems.Add("AmmoHud.weapon belum di-assign.");
+
+                    if (hud.transform.parent == null || hud.transform.parent.GetComponent<Camera>() == null)
+                        problems.Add("AmmoHud harus jadi child kamera (HUD layar).");
                 }
 
                 var flash = pivot.Find("MuzzleFlash");
@@ -420,13 +414,6 @@ public static class WeaponSetup
         var property = serialized.FindProperty(propertyName);
         if (property != null)
             property.floatValue = value;
-    }
-
-    private static void SetVector3(SerializedObject serialized, string propertyName, Vector3 value)
-    {
-        var property = serialized.FindProperty(propertyName);
-        if (property != null)
-            property.vector3Value = value;
     }
 
     private static void DeleteAssetSafe(string path)

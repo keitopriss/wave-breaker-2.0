@@ -6,15 +6,65 @@ using UnityEngine;
 /// </summary>
 public class ScreenHud : MonoBehaviour
 {
+    public static ScreenHud Instance { get; private set; }
+
+    /// <summary>
+    /// Posisi acuan HUD dalam koordinat lokal kamera (titik 0 = tengah layar).
+    /// Dipakai juga oleh AmmoHud supaya semua elemen kiri atas sejajar.
+    /// </summary>
+    public struct HudLayout
+    {
+        public float LeftEdge;     // x tepi kiri HP bar
+        public float HpCenterY;    // y tengah HP bar
+        public float HpHeight;     // tinggi HP bar (unit dunia)
+        public float PixelsPerUnit;
+        public float Margin;
+        public int SortingOrder;
+    }
+
+    public const float DefaultMargin = 0.4f;
+    public const float DefaultPixelsPerUnit = 20f;
+
+    // Jarak baris HP dari tepi atas layar (unit dunia, sebelum margin).
+    private const float HpTopOffset = 0.82f;
+
     [Header("Tata Letak")]
-    [SerializeField, Min(0f)] private float margin = 0.4f;
-    [SerializeField, Min(1f)] private float pixelsPerUnit = 20f;
+    [SerializeField, Min(0f)] private float margin = DefaultMargin;
+    [SerializeField, Min(1f)] private float pixelsPerUnit = DefaultPixelsPerUnit;
     [SerializeField] private int sortingOrder = 100;
 
     private const int HpWidth = 150;
     private const int HpHeight = 9;
     private const int XpWidth = 260;
     private const int XpHeight = 5;
+
+    /// <summary>
+    /// Layout HUD kiri atas. Tetap mengembalikan nilai wajar walau ScreenHud
+    /// belum ada di scene (mis. saat Play baru dimulai).
+    /// </summary>
+    public static HudLayout GetLayout(Camera cam)
+    {
+        var hud = Instance;
+
+        float marginValue = hud != null ? hud.margin : DefaultMargin;
+        float ppu = hud != null ? hud.pixelsPerUnit : DefaultPixelsPerUnit;
+        if (cam == null && hud != null) cam = hud.cam;
+        if (cam == null) cam = Camera.main;
+
+        float ortho = cam != null ? cam.orthographicSize : 6f;
+        float aspect = cam != null && cam.aspect > 0f ? cam.aspect : 16f / 9f;
+        float halfWidth = ortho * aspect;
+
+        return new HudLayout
+        {
+            LeftEdge = -halfWidth + marginValue,
+            HpCenterY = ortho - marginValue - HpTopOffset,
+            HpHeight = HpHeight / Mathf.Max(1f, ppu),
+            PixelsPerUnit = ppu,
+            Margin = marginValue,
+            SortingOrder = hud != null ? hud.sortingOrder : 100
+        };
+    }
 
     private Camera cam;
     private PlayerHealth health;
@@ -39,6 +89,8 @@ public class ScreenHud : MonoBehaviour
 
     private void Awake()
     {
+        Instance = this;
+
         cam = GetComponentInParent<Camera>();
         if (cam == null) cam = Camera.main;
 
@@ -49,6 +101,8 @@ public class ScreenHud : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (Instance == this) Instance = null;
+
         if (hpTexture != null) Destroy(hpTexture);
         if (xpTexture != null) Destroy(xpTexture);
         if (levelTexture != null) Destroy(levelTexture);
@@ -119,7 +173,7 @@ public class ScreenHud : MonoBehaviour
         }
 
         if (hpRenderer != null)
-            hpRenderer.transform.localPosition = new Vector3(-halfWidth + margin + hpWidth * 0.5f, top - 0.82f, 1f);
+            hpRenderer.transform.localPosition = new Vector3(-halfWidth + margin + hpWidth * 0.5f, top - HpTopOffset, 1f);
 
         if (xpRenderer != null)
             xpRenderer.transform.localPosition = new Vector3(0f, top - 0.13f, 1f);

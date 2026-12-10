@@ -57,7 +57,8 @@ public static class PixelFont
     private static readonly string Minus = "000000111000000";
     private static readonly string Percent = "101001010100101";
     private static readonly string Colon = "000010000010000";
-    private static readonly string Dot = "000000000000010";
+    private static readonly string Dot = "000000000000110";
+    private static readonly string Equals = "000111000111000";
     private static readonly string Blank = "000000000000000";
 
     public static int Measure(string text, int scale = 1)
@@ -135,6 +136,7 @@ public static class PixelFont
             case '%': return Percent;
             case ':': return Colon;
             case '.': return Dot;
+            case '=': return Equals;
             case ' ': return Blank;
             default: return Blank;
         }

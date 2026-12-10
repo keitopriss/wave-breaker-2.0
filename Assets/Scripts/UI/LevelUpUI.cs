@@ -13,6 +13,8 @@ public class LevelUpUI : MonoBehaviour
     /// <summary>Waktu unscaled saat layar terakhir ditutup (untuk mencegah tembakan tak sengaja).</summary>
     public static float LastClosedUnscaledTime { get; private set; }
 
+    public bool IsOpen => isOpen;
+
     [Header("Kartu")]
     [SerializeField] private int cardWidth = 120;
     [SerializeField] private int cardHeight = 76;
@@ -134,6 +136,9 @@ public class LevelUpUI : MonoBehaviour
     public void Show(UpgradeOption[] options, Action<UpgradeOption> chosen)
     {
         if (options == null || options.Length == 0) return;
+
+        // Menu buff tidak boleh menutupi layar level up.
+        if (BuffMenuUI.Instance != null) BuffMenuUI.Instance.ForceClose();
 
         currentOptions = options;
         onChosen = chosen;
