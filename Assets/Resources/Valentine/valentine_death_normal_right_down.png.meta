@@ -1,0 +1,340 @@
+fileFormatVersion: 2
+guid: 144b5998d4787f4c83e8247371ec97c1
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -1932665185228094285
+    second: valentine_death_normal_right_down_0
+  - first:
+      213: -8767714470707766556
+    second: valentine_death_normal_right_down_1
+  - first:
+      213: 1465855811659879430
+    second: valentine_death_normal_right_down_2
+  - first:
+      213: 3694541739336821898
+    second: valentine_death_normal_right_down_3
+  - first:
+      213: -8800664818615077456
+    second: valentine_death_normal_right_down_4
+  - first:
+      213: -3865006490139214546
+    second: valentine_death_normal_right_down_5
+  - first:
+      213: 354784472513171935
+    second: valentine_death_normal_right_down_6
+  - first:
+      213: -855006023342096255
+    second: valentine_death_normal_right_down_7
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: valentine_death_normal_right_down_0
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 17
+        width: 23
+        height: 31
+      alignment: 0
+      pivot: {x: 0.1739, y: 0.0645}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 56637eb1fde8967c44457016a57c27b3
+      internalID: -1932665185228094285
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_death_normal_right_down_1
+      rect:
+        serializedVersion: 2
+        x: 62
+        y: 17
+        width: 23
+        height: 28
+      alignment: 0
+      pivot: {x: 0.1739, y: 0.0714}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9ae6e8d7fc7b3282d337d08bb6f22b7
+      internalID: -8767714470707766556
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_death_normal_right_down_2
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 18
+        width: 24
+        height: 25
+      alignment: 0
+      pivot: {x: 0.1667, y: 0.0800}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f821f38c29cfa9136b520d5fc1af671
+      internalID: 1465855811659879430
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_death_normal_right_down_3
+      rect:
+        serializedVersion: 2
+        x: 158
+        y: 18
+        width: 23
+        height: 26
+      alignment: 0
+      pivot: {x: 0.1739, y: 0.0769}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 383a213da341353a54938f1e2c12fe0c
+      internalID: 3694541739336821898
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_death_normal_right_down_4
+      rect:
+        serializedVersion: 2
+        x: 206
+        y: 18
+        width: 24
+        height: 25
+      alignment: 0
+      pivot: {x: 0.2083, y: 0.0800}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0aae4af6129b8548a9ec56f72d7a15e9
+      internalID: -8800664818615077456
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_death_normal_right_down_5
+      rect:
+        serializedVersion: 2
+        x: 254
+        y: 17
+        width: 28
+        height: 24
+      alignment: 0
+      pivot: {x: 0.2143, y: 0.0833}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08fce95fab0ecdb68314b20c27059863
+      internalID: -3865006490139214546
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_death_normal_right_down_6
+      rect:
+        serializedVersion: 2
+        x: 303
+        y: 12
+        width: 33
+        height: 19
+      alignment: 0
+      pivot: {x: 0.1515, y: 0.1053}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d6042b660ac5b7005bb9d01c9db8427
+      internalID: 354784472513171935
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_death_normal_right_down_7
+      rect:
+        serializedVersion: 2
+        x: 351
+        y: 12
+        width: 33
+        height: 19
+      alignment: 0
+      pivot: {x: 0.1515, y: 0.1053}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d293c987f2db1eb78f66fda6b4a178f
+      internalID: -855006023342096255
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      valentine_death_normal_right_down_0: -1932665185228094285
+      valentine_death_normal_right_down_1: -8767714470707766556
+      valentine_death_normal_right_down_2: 1465855811659879430
+      valentine_death_normal_right_down_3: 3694541739336821898
+      valentine_death_normal_right_down_4: -8800664818615077456
+      valentine_death_normal_right_down_5: -3865006490139214546
+      valentine_death_normal_right_down_6: 354784472513171935
+      valentine_death_normal_right_down_7: -855006023342096255
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

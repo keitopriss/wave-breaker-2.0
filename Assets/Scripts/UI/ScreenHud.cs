@@ -2,7 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// HUD layar: garis merah HP di kiri atas, XP bar tipis di tengah atas,
-/// dan teks level. Semua digambar procedural (tanpa aset).
+/// teks level, dan teks fase di bawah XP bar.
+/// Semua digambar procedural (tanpa aset).
 /// </summary>
 public class ScreenHud : MonoBehaviour
 {
@@ -17,6 +18,7 @@ public class ScreenHud : MonoBehaviour
         public float LeftEdge;     // x tepi kiri HP bar
         public float HpCenterY;    // y tengah HP bar
         public float HpHeight;     // tinggi HP bar (unit dunia)
+        public float HpBarWidth;   // lebar HP bar (unit dunia)
         public float PixelsPerUnit;
         public float Margin;
         public int SortingOrder;
@@ -37,6 +39,22 @@ public class ScreenHud : MonoBehaviour
     private const int HpHeight = 9;
     private const int XpWidth = 260;
     private const int XpHeight = 5;
+    private const int PhaseTextScale = 2;
+
+    // Jarak teks fase dari tepi atas layar (unit dunia).
+    private const float PhaseTopOffset = 0.78f;
+    private const float PhaseTimerTopOffset = 1.55f;
+    private const float PhasePulseAmount = 0.15f;
+    private const float PhaseFlashTime = 0.3f;
+
+    // Keycap Esc permanen di pojok kanan bawah (hint tombol jeda di luar pause).
+    private const int EscKeycapWidth = 34;
+    private const int EscKeycapHeight = 16;
+    private const int EscHintGap = 6;
+    private const float EscHintAlpha = 0.8f;
+
+
+    private static readonly Color32 TimerPausedColor = new Color32(150, 130, 110, 255);
 
     /// <summary>
     /// Layout HUD kiri atas. Tetap mengembalikan nilai wajar walau ScreenHud
@@ -60,6 +78,7 @@ public class ScreenHud : MonoBehaviour
             LeftEdge = -halfWidth + marginValue,
             HpCenterY = ortho - marginValue - HpTopOffset,
             HpHeight = HpHeight / Mathf.Max(1f, ppu),
+            HpBarWidth = HpWidth / Mathf.Max(1f, ppu),
             PixelsPerUnit = ppu,
             Margin = marginValue,
             SortingOrder = hud != null ? hud.sortingOrder : 100
@@ -73,19 +92,34 @@ public class ScreenHud : MonoBehaviour
     private SpriteRenderer hpRenderer;
     private SpriteRenderer xpRenderer;
     private SpriteRenderer levelRenderer;
+    private SpriteRenderer phaseRenderer;
+    private SpriteRenderer phaseTimerRenderer;
+    private SpriteRenderer escHintRenderer;
 
     private Texture2D hpTexture;
     private Texture2D xpTexture;
     private Texture2D levelTexture;
+    private Texture2D phaseTexture;
+    private Texture2D phaseTimerTexture;
+    private Texture2D escHintTexture;
     private Sprite hpSprite;
     private Sprite xpSprite;
     private Sprite levelSprite;
+    private Sprite phaseSprite;
+    private Sprite phaseTimerSprite;
+    private Sprite escHintSprite;
 
     private float lastHp = -1f;
     private float lastXp = -1f;
     private int lastLevel = -1;
+    private int lastPhase = -1;
+    private int lastTimerSeconds = -1;
+    private bool lastTimerPaused;
     private float flashTimer;
+    private float phaseFlashTimer;
     private int levelTextWidth = 1;
+    private int escHintWidth = 1;
+    private int escHintHeight = 1;
 
     private void Awake()
     {
@@ -97,6 +131,10 @@ public class ScreenHud : MonoBehaviour
         hpRenderer = CreateRenderer("HpBar", sortingOrder);
         xpRenderer = CreateRenderer("XpBar", sortingOrder + 1);
         levelRenderer = CreateRenderer("LevelText", sortingOrder + 2);
+        phaseRenderer = CreateRenderer("PhaseText", sortingOrder + 3);
+        phaseTimerRenderer = CreateRenderer("PhaseTimerText", sortingOrder + 4);
+        escHintRenderer = CreateRenderer("EscHint", sortingOrder + 5);
+        DrawEscHint();
     }
 
     private void OnDestroy()
@@ -106,9 +144,15 @@ public class ScreenHud : MonoBehaviour
         if (hpTexture != null) Destroy(hpTexture);
         if (xpTexture != null) Destroy(xpTexture);
         if (levelTexture != null) Destroy(levelTexture);
+        if (phaseTexture != null) Destroy(phaseTexture);
+        if (phaseTimerTexture != null) Destroy(phaseTimerTexture);
+        if (escHintTexture != null) Destroy(escHintTexture);
         if (hpSprite != null) Destroy(hpSprite);
         if (xpSprite != null) Destroy(xpSprite);
         if (levelSprite != null) Destroy(levelSprite);
+        if (phaseSprite != null) Destroy(phaseSprite);
+        if (phaseTimerSprite != null) Destroy(phaseTimerSprite);
+        if (escHintSprite != null) Destroy(escHintSprite);
     }
 
     private SpriteRenderer CreateRenderer(string name, int order)
@@ -172,6 +216,37 @@ public class ScreenHud : MonoBehaviour
             }
         }
 
+        var progress = RunProgress.Instance;
+        if (progress != null)
+        {
+            if (progress.Phase != lastPhase)
+            {
+                bool advanced = lastPhase > 0 && progress.Phase > lastPhase;
+                lastPhase = progress.Phase;
+
+                if (advanced) phaseFlashTimer = PhaseFlashTime;
+
+                DrawPhaseText(progress.Phase, progress.MaxPhase, phaseFlashTimer > 0f);
+            }
+
+            if (phaseFlashTimer > 0f)
+            {
+                phaseFlashTimer = Mathf.Max(0f, phaseFlashTimer - Time.unscaledDeltaTime);
+                if (phaseFlashTimer <= 0f)
+                    DrawPhaseText(progress.Phase, progress.MaxPhase, false);
+            }
+
+            int seconds = Mathf.CeilToInt(progress.RemainingTime - 0.0001f);
+            bool timerPaused = progress.IsTimerPaused;
+
+            if (seconds != lastTimerSeconds || timerPaused != lastTimerPaused)
+            {
+                lastTimerSeconds = seconds;
+                lastTimerPaused = timerPaused;
+                DrawPhaseTimer(seconds, timerPaused);
+            }
+        }
+
         if (hpRenderer != null)
             hpRenderer.transform.localPosition = new Vector3(-halfWidth + margin + hpWidth * 0.5f, top - HpTopOffset, 1f);
 
@@ -180,6 +255,33 @@ public class ScreenHud : MonoBehaviour
 
         if (levelRenderer != null)
             levelRenderer.transform.localPosition = new Vector3(-xpWidth * 0.5f - 0.22f - levelWidth * 0.5f, top - 0.13f, 1f);
+
+        if (phaseRenderer != null)
+        {
+            phaseRenderer.transform.localPosition = new Vector3(0f, top - PhaseTopOffset, 1f);
+
+            float pulse = 1f;
+            if (phaseFlashTimer > 0f)
+            {
+                float t = phaseFlashTimer / PhaseFlashTime;
+                pulse += PhasePulseAmount * Mathf.Sin(t * Mathf.PI);
+            }
+
+            phaseRenderer.transform.localScale = new Vector3(pulse, pulse, 1f);
+        }
+
+        if (phaseTimerRenderer != null)
+            phaseTimerRenderer.transform.localPosition = new Vector3(0f, top - PhaseTimerTopOffset, 1f);
+
+        if (escHintRenderer != null)
+        {
+            float hintWidth = escHintWidth / pixelsPerUnit;
+            float hintHeight = escHintHeight / pixelsPerUnit;
+            escHintRenderer.transform.localPosition = new Vector3(
+                halfWidth - margin - hintWidth * 0.5f,
+                -ortho + margin + hintHeight * 0.5f,
+                1f);
+        }
     }
 
     private void DrawHealth(float normalized)
@@ -234,6 +336,77 @@ public class ScreenHud : MonoBehaviour
         PixelFont.DrawShadowed(surface, text, 2, 2, PixelPalette.Text, PixelPalette.TextShadow, 2);
 
         Apply(ref levelTexture, ref levelSprite, levelRenderer, surface, "LevelTextTexture");
+    }
+
+    private void DrawPhaseText(int phase, int maxPhase, bool flashing)
+    {
+        string text = "FASE " + phase + "/" + maxPhase;
+        int textWidth = PixelFont.Measure(text, PhaseTextScale);
+        int width = Mathf.Max(1, textWidth + 4);
+        int height = PixelFont.MeasureHeight(PhaseTextScale) + 4;
+
+        Color32 color = flashing ? PixelPalette.White : PixelPalette.Text;
+
+        var surface = new PixelSurface(width, height);
+        surface.Clear(PixelPalette.Clear);
+        PixelFont.DrawShadowed(surface, text, 2, 2, color, PixelPalette.TextShadow, PhaseTextScale);
+
+        Apply(ref phaseTexture, ref phaseSprite, phaseRenderer, surface, "PhaseTextTexture");
+    }
+
+    private void DrawPhaseTimer(int seconds, bool paused)
+    {
+        int clamped = Mathf.Max(0, seconds);
+        string text = (clamped / 60) + ":" + (clamped % 60).ToString("00");
+
+        int textWidth = PixelFont.Measure(text, PhaseTextScale);
+        int width = Mathf.Max(1, textWidth + 4);
+        int height = PixelFont.MeasureHeight(PhaseTextScale) + 4;
+
+        Color32 color = paused ? TimerPausedColor : PixelPalette.Gold;
+
+        var surface = new PixelSurface(width, height);
+        surface.Clear(PixelPalette.Clear);
+        PixelFont.DrawShadowed(surface, text, 2, 2, color, PixelPalette.TextShadow, PhaseTextScale);
+
+        Apply(ref phaseTimerTexture, ref phaseTimerSprite, phaseTimerRenderer, surface, "PhaseTimerTexture");
+    }
+
+    /// <summary>Keycap "ESC" + label "JEDA" permanen di pojok kanan bawah HUD.</summary>
+    private void DrawEscHint()
+    {
+        const string label = "JEDA";
+        int labelWidth = PixelFont.Measure(label, PhaseTextScale);
+        int width = 2 + EscKeycapWidth + EscHintGap + labelWidth + 2;
+        int height = EscKeycapHeight + 4;
+
+        var surface = new PixelSurface(width, height);
+        surface.Clear(PixelPalette.Clear);
+
+        int keyX = 2;
+        int keyY = 2;
+        surface.Fill(keyX, keyY, EscKeycapWidth, EscKeycapHeight, PixelPalette.Panel);
+        surface.Frame(keyX, keyY, EscKeycapWidth, EscKeycapHeight, PixelPalette.Border);
+
+        int escWidth = PixelFont.Measure("ESC", PhaseTextScale);
+        int escX = keyX + (EscKeycapWidth - escWidth) / 2;
+        int escY = keyY + (EscKeycapHeight - PixelFont.MeasureHeight(PhaseTextScale)) / 2;
+        PixelFont.DrawShadowed(surface, "ESC", escX, escY,
+            PixelPalette.Text, PixelPalette.TextShadow, PhaseTextScale);
+
+        PixelFont.DrawShadowed(surface, label, keyX + EscKeycapWidth + EscHintGap, escY,
+            PixelPalette.Text, PixelPalette.TextShadow, PhaseTextScale);
+
+        escHintWidth = width;
+        escHintHeight = height;
+        Apply(ref escHintTexture, ref escHintSprite, escHintRenderer, surface, "EscHintTexture");
+
+        if (escHintRenderer != null)
+        {
+            Color color = escHintRenderer.color;
+            color.a = EscHintAlpha;
+            escHintRenderer.color = color;
+        }
     }
 
     private void Apply(ref Texture2D texture, ref Sprite sprite, SpriteRenderer renderer, PixelSurface surface, string name)

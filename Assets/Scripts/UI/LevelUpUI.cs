@@ -15,6 +15,17 @@ public class LevelUpUI : MonoBehaviour
 
     public bool IsOpen => isOpen;
 
+    /// <summary>
+    /// Reset state statis tiap masuk Play. Domain Reload bisa dimatikan
+    /// (Enter Play Mode Options), jadi timestamp sesi lama harus dibuang.
+    /// </summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        Instance = null;
+        LastClosedUnscaledTime = float.NegativeInfinity;
+    }
+
     [Header("Kartu")]
     [SerializeField] private int cardWidth = 120;
     [SerializeField] private int cardHeight = 76;
@@ -135,10 +146,14 @@ public class LevelUpUI : MonoBehaviour
 
     public void Show(UpgradeOption[] options, Action<UpgradeOption> chosen)
     {
+        if (GameOverUI.IsOpen) return;
         if (options == null || options.Length == 0) return;
 
         // Menu buff tidak boleh menutupi layar level up.
         if (BuffMenuUI.Instance != null) BuffMenuUI.Instance.ForceClose();
+
+        // Menu jeda juga harus menyingkir.
+        if (PauseMenuUI.Instance != null) PauseMenuUI.Instance.ForceClose();
 
         currentOptions = options;
         onChosen = chosen;
@@ -173,6 +188,10 @@ public class LevelUpUI : MonoBehaviour
     private void Update()
     {
         if (!isOpen) return;
+
+        // Game Over / player mati selalu menang; jangan pilih kartu lagi.
+        if (GameOverUI.IsOpen) return;
+        if (PlayerHealth.Instance != null && PlayerHealth.Instance.IsDead) return;
 
         UpdateHover(false);
         HandleSelection();
@@ -276,6 +295,22 @@ public class LevelUpUI : MonoBehaviour
 
         Time.timeScale = 1f;
         LastClosedUnscaledTime = Time.unscaledTime;
+        if (content != null) content.SetActive(false);
+    }
+
+    /// <summary>
+    /// Sembunyikan layar tanpa memilih kartu dan tanpa mengubah timeScale.
+    /// Dipakai saat Game Over muncul di tengah layar level up.
+    /// </summary>
+    public void ForceClose()
+    {
+        if (!isOpen) return;
+
+        isOpen = false;
+        hoveredIndex = -1;
+        currentOptions = null;
+        onChosen = null;
+
         if (content != null) content.SetActive(false);
     }
 

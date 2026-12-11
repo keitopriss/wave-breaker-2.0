@@ -1,0 +1,340 @@
+fileFormatVersion: 2
+guid: e4457e03620a8560609e62c0775bcc44
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -4254549212181883300
+    second: valentine_Dash_right_Down_0
+  - first:
+      213: 1415160202396856825
+    second: valentine_Dash_right_Down_1
+  - first:
+      213: -778335628628349817
+    second: valentine_Dash_right_Down_2
+  - first:
+      213: -8479388190671847912
+    second: valentine_Dash_right_Down_3
+  - first:
+      213: 2280973352667314136
+    second: valentine_Dash_right_Down_4
+  - first:
+      213: 524306328420607395
+    second: valentine_Dash_right_Down_5
+  - first:
+      213: 1830711761979513101
+    second: valentine_Dash_right_Down_6
+  - first:
+      213: -3029845626043248285
+    second: valentine_Dash_right_Down_7
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: valentine_Dash_right_Down_0
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 17
+        width: 29
+        height: 35
+      alignment: 0
+      pivot: {x: 0.3103, y: 0.0571}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc620e4f0626de1edee753e0d0f5704c
+      internalID: -4254549212181883300
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_Dash_right_Down_1
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 18
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.2500, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9fbb185d279375548dbac1fa949d7476
+      internalID: 1415160202396856825
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_Dash_right_Down_2
+      rect:
+        serializedVersion: 2
+        x: 107
+        y: 21
+        width: 34
+        height: 28
+      alignment: 0
+      pivot: {x: 0.1765, y: 0.0714}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 47313cb65d7a6aa530ac480bf89c1a2c
+      internalID: -778335628628349817
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_Dash_right_Down_3
+      rect:
+        serializedVersion: 2
+        x: 156
+        y: 21
+        width: 33
+        height: 28
+      alignment: 0
+      pivot: {x: 0.1515, y: 0.0714}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8829cfe6f19bc6af5608c452ca4aae42
+      internalID: -8479388190671847912
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_Dash_right_Down_4
+      rect:
+        serializedVersion: 2
+        x: 202
+        y: 21
+        width: 35
+        height: 27
+      alignment: 0
+      pivot: {x: 0.2000, y: 0.0741}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d12a14648f47cbda00f7062b15516c31
+      internalID: 2280973352667314136
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_Dash_right_Down_5
+      rect:
+        serializedVersion: 2
+        x: 250
+        y: 19
+        width: 35
+        height: 29
+      alignment: 0
+      pivot: {x: 0.2286, y: 0.0690}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 84e476192ae81ca0029d3a2d9904be9f
+      internalID: 524306328420607395
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_Dash_right_Down_6
+      rect:
+        serializedVersion: 2
+        x: 299
+        y: 19
+        width: 33
+        height: 27
+      alignment: 0
+      pivot: {x: 0.2727, y: 0.0741}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f444d2ff27a4ebc97b2a4fd48df150a3
+      internalID: 1830711761979513101
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_Dash_right_Down_7
+      rect:
+        serializedVersion: 2
+        x: 347
+        y: 18
+        width: 31
+        height: 32
+      alignment: 0
+      pivot: {x: 0.2581, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f94fd5a100acfabab5321ca560dba1c
+      internalID: -3029845626043248285
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      valentine_Dash_right_Down_0: -4254549212181883300
+      valentine_Dash_right_Down_1: 1415160202396856825
+      valentine_Dash_right_Down_2: -778335628628349817
+      valentine_Dash_right_Down_3: -8479388190671847912
+      valentine_Dash_right_Down_4: 2280973352667314136
+      valentine_Dash_right_Down_5: 524306328420607395
+      valentine_Dash_right_Down_6: 1830711761979513101
+      valentine_Dash_right_Down_7: -3029845626043248285
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

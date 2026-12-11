@@ -17,6 +17,19 @@ public class BuffMenuUI : MonoBehaviour
     /// <summary>Waktu unscaled saat menu terakhir ditutup (cegah tembakan tak sengaja).</summary>
     public static float LastClosedUnscaledTime { get; private set; }
 
+    /// <summary>
+    /// Reset state statis tiap masuk Play. Domain Reload bisa dimatikan
+    /// (Enter Play Mode Options), jadi menu bisa "tertinggal terbuka"
+    /// dari sesi sebelumnya dan memblokir tembakan.
+    /// </summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        Instance = null;
+        IsOpen = false;
+        LastClosedUnscaledTime = float.NegativeInfinity;
+    }
+
     [Header("Tombol")]
     [SerializeField] private Key toggleKey = Key.Tab;
 
@@ -112,6 +125,13 @@ public class BuffMenuUI : MonoBehaviour
             if (IsOpen) ForceClose();
             return;
         }
+
+        // Menu jeda tidak boleh ditembus Tab.
+        if (PauseMenuUI.IsOpen) return;
+
+        // Player mati / Game Over menutup menu buff.
+        if (GameOverUI.IsOpen) return;
+        if (PlayerHealth.Instance != null && PlayerHealth.Instance.IsDead) return;
 
         var keyboard = Keyboard.current;
         if (keyboard == null) return;

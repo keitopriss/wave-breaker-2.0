@@ -41,8 +41,16 @@ public class Bullet : MonoBehaviour
     {
         if (other.GetComponentInParent<PlayerMovement>() != null) return;
 
-        var target = other.GetComponentInParent<TargetDummy>();
-        if (target != null) target.Hit(damage);
+        var target = other.GetComponentInParent<IDamageable>();
+        if (target != null)
+        {
+            target.TakeHit(damage);
+            Destroy(gameObject);
+            return;
+        }
+
+        // Abaikan trigger lain (orb XP, koin, proyektil musuh).
+        if (other.isTrigger) return;
 
         Destroy(gameObject);
     }

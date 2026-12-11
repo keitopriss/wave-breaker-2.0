@@ -12,20 +12,33 @@ public class PlayerHealth : MonoBehaviour
     [Header("HP")]
     [SerializeField, Min(1f)] private float maxHealth = 100f;
 
+    [Header("Hurt")]
+    [SerializeField, Min(0f)] private float invulnerabilityTime = 0.6f;
+    [SerializeField, Min(0f)] private float hurtFlashTime = 0.08f;
+
     [Header("Debug")]
     [SerializeField] private bool enableDebugDamage = true;
     [SerializeField, Min(0f)] private float debugDamage = 10f;
 
     private float currentHealth;
     private bool isDead;
+    private float invulnerableUntil;
     private PlayerMovement movement;
     private WeaponController weapon;
     private Animator animator;
     private Rigidbody2D body;
+    private SpriteRenderer spriteRenderer;
+    private Coroutine hurtFlashRoutine;
 
     public float CurrentHealth => currentHealth;
     public float MaxHealth => maxHealth;
     public bool IsDead => isDead;
+
+    /// <summary>True selama player masih kebal setelah baru saja kena pukulan.</summary>
+    public bool IsInvulnerable => Time.time < invulnerableUntil;
+
+    /// <summary>Dipanggil sekali saat HP habis (dipakai layar Game Over).</summary>
+    public event System.Action Died;
 
     public float Normalized => maxHealth > 0f ? Mathf.Clamp01(currentHealth / maxHealth) : 0f;
 
@@ -37,6 +50,7 @@ public class PlayerHealth : MonoBehaviour
         weapon = GetComponentInChildren<WeaponController>(true);
         animator = GetComponent<Animator>();
         body = GetComponent<Rigidbody2D>();
+        spriteRenderer = GetComponent<SpriteRenderer>();
 
         currentHealth = maxHealth;
     }
@@ -64,6 +78,40 @@ public class PlayerHealth : MonoBehaviour
         if (currentHealth <= 0f) Die();
     }
 
+    /// <summary>
+    /// Damage dari musuh. Punya jeda kebal singkat supaya beberapa crawler
+    /// tidak menguras HP dalam satu frame. Damage debug F2 tetap lewat TakeDamage.
+    /// </summary>
+    public bool TakeHit(float amount)
+    {
+        if (isDead || amount <= 0f) return false;
+        if (IsInvulnerable) return false;
+
+        invulnerableUntil = Time.time + Mathf.Max(0f, invulnerabilityTime);
+        TakeDamage(amount);
+
+        if (!isDead)
+        {
+            if (hurtFlashRoutine != null) StopCoroutine(hurtFlashRoutine);
+            hurtFlashRoutine = StartCoroutine(HurtFlashRoutine());
+        }
+
+        return true;
+    }
+
+    private System.Collections.IEnumerator HurtFlashRoutine()
+    {
+        if (spriteRenderer == null) yield break;
+
+        Color original = spriteRenderer.color;
+        spriteRenderer.color = new Color(1f, 0.35f, 0.35f, original.a);
+
+        yield return new WaitForSeconds(Mathf.Max(0f, hurtFlashTime));
+
+        spriteRenderer.color = original;
+        hurtFlashRoutine = null;
+    }
+
     public void Heal(float amount)
     {
         if (isDead || amount <= 0f) return;
@@ -89,5 +137,7 @@ public class PlayerHealth : MonoBehaviour
 
         if (body != null) body.linearVelocity = Vector2.zero;
         if (animator != null) animator.SetBool("Dead", true);
+
+        Died?.Invoke();
     }
 }

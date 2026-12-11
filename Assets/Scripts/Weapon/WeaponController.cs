@@ -27,6 +27,8 @@ public class WeaponController : MonoBehaviour
     [SerializeField, Min(0f)] private float recoilDistance = 0.07f;
     [SerializeField, Min(0f)] private float recoilTime = 0.08f;
     [SerializeField, Min(0f)] private float flashTime = 0.05f;
+    [SerializeField, Min(1)] private int pelletsPerShot = 1;
+    [SerializeField, Min(0f)] private float spreadAngle = 0f;
 
     [Header("Amunisi")]
     [SerializeField, Min(1)] private int magazineSize = 6;
@@ -46,6 +48,16 @@ public class WeaponController : MonoBehaviour
     private int currentAmmo;
     private bool isReloading;
     private float reloadTimer;
+
+    // Sprite pistol asli (disimpan saat Awake, dikembalikan untuk pistol/rifle).
+    private Sprite pistolSideSprite;
+    private Sprite pistolDiagUpSprite;
+    private Sprite pistolDiagDownSprite;
+
+    private static Sprite shotgunSideSprite;
+    private static Sprite shotgunDiagUpSprite;
+    private static Sprite shotgunDiagDownSprite;
+    private static bool shotgunSpritesTried;
 
     /// <summary>Amunisi di magazine saat ini (0 - MagazineSize).</summary>
     public int CurrentAmmo => currentAmmo;
@@ -72,6 +84,12 @@ public class WeaponController : MonoBehaviour
         if (weaponPivot == null) weaponPivot = transform.parent;
 
         baseWeaponLocalPosition = transform.localPosition;
+
+        // Simpan sprite pistol asli sebelum loadout bisa menukarnya.
+        pistolSideSprite = spriteSide;
+        pistolDiagUpSprite = spriteDiagUp;
+        pistolDiagDownSprite = spriteDiagDown;
+
         currentAmmo = MagazineSize;
         ApplySector(0);
         EnsureAmmoHud();
@@ -215,14 +233,29 @@ public class WeaponController : MonoBehaviour
         transform.localRotation = Quaternion.Euler(0f, 0f, rotation);
     }
 
+    /// <summary>
+    /// True kalau layar ditutup kurang dari 0,2 detik lalu.
+    /// Nilai negatif (timestamp dari sesi Play sebelumnya) dianggap basi,
+    /// karena Domain Reload bisa dimatikan di Enter Play Mode Options.
+    /// </summary>
+    private static bool RecentlyClosed(float closedAtUnscaledTime)
+    {
+        float elapsed = Time.unscaledTime - closedAtUnscaledTime;
+        return elapsed >= 0f && elapsed < 0.2f;
+    }
+
     private void HandleFire()
     {
         if (Time.timeScale <= 0f) return;
 
-        // Jangan menembak tepat setelah layar level up / menu buff ditutup.
-        if (Time.unscaledTime - LevelUpUI.LastClosedUnscaledTime < 0.2f) return;
-        if (Time.unscaledTime - BuffMenuUI.LastClosedUnscaledTime < 0.2f) return;
+        // Jangan menembak tepat setelah layar level up / menu buff / menu jeda ditutup.
+        // RecentlyClosed mengabaikan timestamp dari sesi Play sebelumnya.
+        if (RecentlyClosed(LevelUpUI.LastClosedUnscaledTime)) return;
+        if (RecentlyClosed(BuffMenuUI.LastClosedUnscaledTime)) return;
+        if (RecentlyClosed(PauseMenuUI.LastClosedUnscaledTime)) return;
         if (BuffMenuUI.IsOpen) return;
+        if (PauseMenuUI.IsOpen) return;
+        if (GameOverUI.IsOpen) return;
 
         if (attackAction == null || !attackAction.IsPressed()) return;
         if (isReloading) return;
@@ -239,8 +272,17 @@ public class WeaponController : MonoBehaviour
         Vector3 muzzle = GetMuzzlePosition();
         if (bulletPrefab != null)
         {
-            Bullet bullet = Instantiate(bulletPrefab, muzzle, Quaternion.identity);
-            bullet.Initialize(aim, bulletSpeed, bulletDamage);
+            int pellets = Mathf.Max(1, pelletsPerShot);
+
+            for (int i = 0; i < pellets; i++)
+            {
+                float t = pellets == 1 ? 0.5f : i / (float)(pellets - 1);
+                float angle = Mathf.Lerp(-spreadAngle * 0.5f, spreadAngle * 0.5f, t);
+                Vector2 direction = Rotate(aim, angle);
+
+                Bullet bullet = Instantiate(bulletPrefab, muzzle, Quaternion.identity);
+                bullet.Initialize(direction, bulletSpeed, bulletDamage);
+            }
         }
 
         recoilTimer = recoilTime;
@@ -342,6 +384,139 @@ public class WeaponController : MonoBehaviour
     public void MultiplyBulletSpeed(float factor)
     {
         bulletSpeed = Mathf.Clamp(bulletSpeed * Mathf.Clamp(factor, 0.2f, 3f), 1f, 40f);
+    }
+
+    /// <summary>
+    /// Pasang statistik senjata sesuai pilihan di menu. Nilai di-set absolut
+    /// (bukan dikali) supaya aman dipanggil ulang saat scene dimuat kembali.
+    /// 0 = Pistol, 1 = Shotgun, 2 = Rifle.
+    /// </summary>
+    public void ApplyLoadout(int weaponIndex)
+    {
+        switch (weaponIndex)
+        {
+            case 1: // SHOTGUN: 6 peluru menyebar, lambat tapi mematikan.
+                fireCooldown = 0.75f;
+                bulletSpeed = 11f;
+                bulletDamage = 1;
+                pelletsPerShot = 6;
+                spreadAngle = 24f;
+                magazineSize = 4;
+                reloadTime = 2f;
+                muzzleDistance = 0.5f;
+                recoilDistance = 0.16f;
+                recoilTime = 0.14f;
+                flashTime = 0.09f;
+                reloadShakeAmplitude = 0.035f;
+                ApplyWeaponSprites(true);
+                ApplyVisual(Color.white, 1f);
+                break;
+
+            case 2: // RIFLE: tembakan cepat, magazine besar, peluru lebih kencang.
+                fireCooldown = 0.1f;
+                bulletSpeed = 15f;
+                bulletDamage = 1;
+                pelletsPerShot = 1;
+                spreadAngle = 0f;
+                magazineSize = 15;
+                reloadTime = 1.7f;
+                muzzleDistance = 0.44f;
+                recoilDistance = 0.05f;
+                recoilTime = 0.06f;
+                flashTime = 0.04f;
+                reloadShakeAmplitude = 0.012f;
+                ApplyWeaponSprites(false);
+                ApplyVisual(new Color(0.8f, 0.92f, 1f, 1f), 1.08f);
+                break;
+
+            default: // PISTOL bawaan.
+                fireCooldown = 0.22f;
+                bulletSpeed = 12f;
+                bulletDamage = 1;
+                pelletsPerShot = 1;
+                spreadAngle = 0f;
+                magazineSize = 6;
+                reloadTime = 1.5f;
+                muzzleDistance = 0.38f;
+                recoilDistance = 0.07f;
+                recoilTime = 0.08f;
+                flashTime = 0.05f;
+                reloadShakeAmplitude = 0.02f;
+                ApplyWeaponSprites(false);
+                ApplyVisual(Color.white, 1f);
+                break;
+        }
+
+        isReloading = false;
+        reloadTimer = 0f;
+        currentAmmo = MagazineSize;
+        nextFireTime = Time.time + 0.05f;
+
+        if (currentSector >= 0) ApplySector(currentSector);
+    }
+
+    private void ApplyVisual(Color tint, float scale)
+    {
+        if (weaponRenderer != null) weaponRenderer.color = tint;
+        transform.localScale = new Vector3(scale, scale, 1f);
+    }
+
+    /// <summary>
+    /// Tukar sprite senjata: shotgun memakai aset double-barrel dari
+    /// Resources/Weapon, senjata lain kembali ke sprite pistol asli.
+    /// </summary>
+    private void ApplyWeaponSprites(bool shotgun)
+    {
+        if (shotgun)
+        {
+            LoadShotgunSprites();
+
+            if (shotgunSideSprite != null) spriteSide = shotgunSideSprite;
+            if (shotgunDiagUpSprite != null) spriteDiagUp = shotgunDiagUpSprite;
+            if (shotgunDiagDownSprite != null) spriteDiagDown = shotgunDiagDownSprite;
+        }
+        else
+        {
+            if (pistolSideSprite != null) spriteSide = pistolSideSprite;
+            if (pistolDiagUpSprite != null) spriteDiagUp = pistolDiagUpSprite;
+            if (pistolDiagDownSprite != null) spriteDiagDown = pistolDiagDownSprite;
+        }
+    }
+
+    private static void LoadShotgunSprites()
+    {
+        if (shotgunSpritesTried) return;
+        shotgunSpritesTried = true;
+
+        Sprite[] sprites = Resources.LoadAll<Sprite>("Weapon");
+        for (int i = 0; i < sprites.Length; i++)
+        {
+            Sprite sprite = sprites[i];
+            if (sprite == null) continue;
+
+            if (shotgunSideSprite == null && sprite.name.Contains("shotgun_side"))
+                shotgunSideSprite = sprite;
+            else if (shotgunDiagUpSprite == null && sprite.name.Contains("shotgun_diag_up"))
+                shotgunDiagUpSprite = sprite;
+            else if (shotgunDiagDownSprite == null && sprite.name.Contains("shotgun_diag_down"))
+                shotgunDiagDownSprite = sprite;
+        }
+
+        if (shotgunSideSprite == null || shotgunDiagUpSprite == null || shotgunDiagDownSprite == null)
+        {
+            Debug.LogWarning("[WeaponController] Sprite shotgun tidak lengkap di Resources/Weapon. " +
+                "Pastikan shotgun_side/diag_up/diag_down ter-import sebagai Sprite.");
+        }
+    }
+
+    private static Vector2 Rotate(Vector2 direction, float degrees)
+    {
+        float radians = degrees * Mathf.Deg2Rad;
+        float cos = Mathf.Cos(radians);
+        float sin = Mathf.Sin(radians);
+        return new Vector2(
+            direction.x * cos - direction.y * sin,
+            direction.x * sin + direction.y * cos);
     }
 
     private void UpdateRecoilAndFlash()

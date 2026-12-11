@@ -1,0 +1,340 @@
+fileFormatVersion: 2
+guid: b4df9a3ea445632e9e3c2cb2ec426856
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 2256704483997644759
+    second: valentine_walk_right_down_0
+  - first:
+      213: -2497640193500682928
+    second: valentine_walk_right_down_1
+  - first:
+      213: -429306743209855499
+    second: valentine_walk_right_down_2
+  - first:
+      213: -6475226768293099418
+    second: valentine_walk_right_down_3
+  - first:
+      213: -8247222601795031537
+    second: valentine_walk_right_down_4
+  - first:
+      213: 268694242067604834
+    second: valentine_walk_right_down_5
+  - first:
+      213: -1253198227561316169
+    second: valentine_walk_right_down_6
+  - first:
+      213: -6647357190607739486
+    second: valentine_walk_right_down_7
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: valentine_walk_right_down_0
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 18
+        width: 29
+        height: 34
+      alignment: 0
+      pivot: {x: 0.2759, y: 0.0588}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9ea2d13f47aaee37b777abad3a28daa
+      internalID: 2256704483997644759
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_walk_right_down_1
+      rect:
+        serializedVersion: 2
+        x: 56
+        y: 18
+        width: 28
+        height: 34
+      alignment: 0
+      pivot: {x: 0.2857, y: 0.0588}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3eb6b8af3d0f47e676d1f32996c981e1
+      internalID: -2497640193500682928
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_walk_right_down_2
+      rect:
+        serializedVersion: 2
+        x: 103
+        y: 19
+        width: 29
+        height: 32
+      alignment: 0
+      pivot: {x: 0.3103, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 228f5190d0bd5a795a38dc1002ff6c02
+      internalID: -429306743209855499
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_walk_right_down_3
+      rect:
+        serializedVersion: 2
+        x: 152
+        y: 19
+        width: 28
+        height: 33
+      alignment: 0
+      pivot: {x: 0.2857, y: 0.0606}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da014fdf959bfd56552b880fbf7331c0
+      internalID: -6475226768293099418
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_walk_right_down_4
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 18
+        width: 27
+        height: 34
+      alignment: 0
+      pivot: {x: 0.2593, y: 0.0588}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90856781d0fe40b72240e2151a3884e3
+      internalID: -8247222601795031537
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_walk_right_down_5
+      rect:
+        serializedVersion: 2
+        x: 249
+        y: 17
+        width: 27
+        height: 34
+      alignment: 0
+      pivot: {x: 0.2593, y: 0.0588}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b04f6552991aaa53efbe4fcec2e0d1cd
+      internalID: 268694242067604834
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_walk_right_down_6
+      rect:
+        serializedVersion: 2
+        x: 297
+        y: 17
+        width: 27
+        height: 34
+      alignment: 0
+      pivot: {x: 0.2593, y: 0.0588}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6fbe12f8b143f544b2037f74999e5975
+      internalID: -1253198227561316169
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_walk_right_down_7
+      rect:
+        serializedVersion: 2
+        x: 345
+        y: 17
+        width: 28
+        height: 35
+      alignment: 0
+      pivot: {x: 0.2500, y: 0.0571}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d37399f2dd38410fe706309d7faa3155
+      internalID: -6647357190607739486
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      valentine_walk_right_down_0: 2256704483997644759
+      valentine_walk_right_down_1: -2497640193500682928
+      valentine_walk_right_down_2: -429306743209855499
+      valentine_walk_right_down_3: -6475226768293099418
+      valentine_walk_right_down_4: -8247222601795031537
+      valentine_walk_right_down_5: 268694242067604834
+      valentine_walk_right_down_6: -1253198227561316169
+      valentine_walk_right_down_7: -6647357190607739486
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

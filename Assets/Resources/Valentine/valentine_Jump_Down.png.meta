@@ -1,0 +1,340 @@
+fileFormatVersion: 2
+guid: 2271dee4f3771c96d53be8b7a3e5b336
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 2722581502262315929
+    second: valentine_Jump_Down_0
+  - first:
+      213: -2229719298995251050
+    second: valentine_Jump_Down_1
+  - first:
+      213: 2859705643427250821
+    second: valentine_Jump_Down_2
+  - first:
+      213: -4431753067789257789
+    second: valentine_Jump_Down_3
+  - first:
+      213: -3126643395967474504
+    second: valentine_Jump_Down_4
+  - first:
+      213: -8939452568020558757
+    second: valentine_Jump_Down_5
+  - first:
+      213: -7527535725657949179
+    second: valentine_Jump_Down_6
+  - first:
+      213: -6968136536119474551
+    second: valentine_Jump_Down_7
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: valentine_Jump_Down_0
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 18
+        width: 32
+        height: 35
+      alignment: 0
+      pivot: {x: 0.2812, y: 0.0571}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aae355dc25a62006ace1f074db1dbbc1
+      internalID: 2722581502262315929
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_Jump_Down_1
+      rect:
+        serializedVersion: 2
+        x: 59
+        y: 17
+        width: 28
+        height: 33
+      alignment: 0
+      pivot: {x: 0.2500, y: 0.0606}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2117cb3f4a46abdd33d939e539177389
+      internalID: -2229719298995251050
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_Jump_Down_2
+      rect:
+        serializedVersion: 2
+        x: 105
+        y: 24
+        width: 32
+        height: 34
+      alignment: 0
+      pivot: {x: 0.2812, y: 0.0588}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f7710f127da334fdaec9ff395c858402
+      internalID: 2859705643427250821
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_Jump_Down_3
+      rect:
+        serializedVersion: 2
+        x: 153
+        y: 31
+        width: 33
+        height: 33
+      alignment: 0
+      pivot: {x: 0.2727, y: 0.0606}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6c34259d7790adb19d17c3151b6eae71
+      internalID: -4431753067789257789
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_Jump_Down_4
+      rect:
+        serializedVersion: 2
+        x: 203
+        y: 29
+        width: 30
+        height: 32
+      alignment: 0
+      pivot: {x: 0.2333, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39cbcc194c77636cd75601d5e8f063c2
+      internalID: -3126643395967474504
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_Jump_Down_5
+      rect:
+        serializedVersion: 2
+        x: 252
+        y: 22
+        width: 26
+        height: 36
+      alignment: 0
+      pivot: {x: 0.2308, y: 0.0556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8318d7a64ad806ea749a6032531a0059
+      internalID: -8939452568020558757
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_Jump_Down_6
+      rect:
+        serializedVersion: 2
+        x: 299
+        y: 19
+        width: 27
+        height: 35
+      alignment: 0
+      pivot: {x: 0.2593, y: 0.0571}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b97aa1c89663a09a3d4b7db980c66d55
+      internalID: -7527535725657949179
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: valentine_Jump_Down_7
+      rect:
+        serializedVersion: 2
+        x: 346
+        y: 17
+        width: 31
+        height: 32
+      alignment: 0
+      pivot: {x: 0.2581, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ea5c1bd31f0932bb4b6c3e2334640504
+      internalID: -6968136536119474551
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      valentine_Jump_Down_0: 2722581502262315929
+      valentine_Jump_Down_1: -2229719298995251050
+      valentine_Jump_Down_2: 2859705643427250821
+      valentine_Jump_Down_3: -4431753067789257789
+      valentine_Jump_Down_4: -3126643395967474504
+      valentine_Jump_Down_5: -8939452568020558757
+      valentine_Jump_Down_6: -7527535725657949179
+      valentine_Jump_Down_7: -6968136536119474551
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

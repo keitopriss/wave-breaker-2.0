@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Target uji tembak sederhana: punya HP, berkedip saat kena, lalu respawn.
 /// </summary>
-public class TargetDummy : MonoBehaviour
+public class TargetDummy : MonoBehaviour, IDamageable
 {
     [SerializeField, Min(1)] private int maxHealth = 3;
     [SerializeField, Min(0f)] private float flashTime = 0.08f;
@@ -37,9 +37,16 @@ public class TargetDummy : MonoBehaviour
 
         if (health <= 0)
         {
+            RunProgress.NotifyKill();
             SpawnOrbs();
             StartCoroutine(RespawnRoutine());
         }
+    }
+
+    /// <summary>Implementasi IDamageable supaya bisa ditembak peluru.</summary>
+    public void TakeHit(int damage)
+    {
+        Hit(damage);
     }
 
     private void SpawnOrbs()
