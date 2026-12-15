@@ -62,6 +62,9 @@ public static class WaveBreakerBootstrap
         var cam = Camera.main;
         if (cam == null) return;
 
+        if (cam.GetComponent<CameraShake>() == null)
+            cam.gameObject.AddComponent<CameraShake>();
+
         if (cam.GetComponentInChildren<ScreenHud>(true) == null)
         {
             var hudGo = new GameObject("ScreenHud");

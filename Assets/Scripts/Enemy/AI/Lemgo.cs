@@ -39,9 +39,9 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
     [SerializeField, Min(0f)] private float hitStunTime = 0.02f;
 
     [Header("Hentak Bumi (serangan ke-2)")]
-    [SerializeField, Min(0.5f)] private float slamTriggerRange = 1.8f;
-    [SerializeField, Min(0.5f)] private float chargeMinRange = 3f;
-    [SerializeField, Min(0.5f)] private float slamRadius = 2.8f;
+    [SerializeField, Min(0.5f)] private float slamTriggerRange = 3f;
+    [SerializeField, Min(0.5f)] private float chargeMinRange = 3.4f;
+    [SerializeField, Min(0.5f)] private float slamRadius = 3f;
     [SerializeField, Min(1)] private int slamRepeatCount = 2;
     // Sedikit di atas i-frame player (0,6 detik) supaya hentakan kedua ikut kena.
     [SerializeField, Min(0.05f)] private float slamRepeatDelay = 0.65f;
@@ -445,6 +445,10 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
     private void DoSlamHit()
     {
         ShowSlam();
+
+        // Efek hentak bumi: getar kamera + gelombang & serpihan tanah.
+        CameraShake.Shake(0.12f, 0.22f);
+        SlamBurst.Spawn(transform.position + new Vector3(0f, 0.15f, 0f), slamRadius);
 
         Vector2 toPlayer = GetPlayerPoint() - (Vector2)transform.position;
         if (PlayerAlive && toPlayer.magnitude <= slamRadius && playerHealth.TakeHit(attackDamage))
