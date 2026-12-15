@@ -34,12 +34,12 @@ public class GraveCrawler : MonoBehaviour, IDamageable, IGhostTarget
     [SerializeField, Min(0.05f)] private float coinScatter = 0.5f;
 
     [Header("Hindari Rintangan")]
-    [SerializeField, Min(0.2f)] private float avoidFeelerLength = 0.95f;
+    [SerializeField, Min(0.2f)] private float avoidFeelerLength = 1.2f;
     [SerializeField, Range(20f, 80f)] private float avoidSideAngle = 55f;
-    [SerializeField, Min(0f)] private float avoidHoldTime = 0.3f;
+    [SerializeField, Min(0f)] private float avoidHoldTime = 0.5f;
     [SerializeField, Range(45f, 90f)] private float dodgeAngle = 90f;
     [SerializeField, Min(0.05f)] private float stuckTime = 0.35f;
-    [SerializeField, Min(0.05f)] private float dodgeTime = 0.5f;
+    [SerializeField, Min(0.05f)] private float dodgeTime = 0.6f;
 
     [Header("Visual")]
     [SerializeField] private int sortingOrder = 2;

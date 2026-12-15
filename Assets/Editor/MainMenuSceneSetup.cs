@@ -353,4 +353,11 @@ public static class MainMenuSceneSetup
         PlayerPrefs.Save();
         Debug.Log("[Toko] Koin dan unlock direset.");
     }
+
+    [MenuItem("Tools/Wave Breaker/Toko/Reset Rekor")]
+    private static void ResetRecord()
+    {
+        RunRecord.ResetAll();
+        Debug.Log("[Toko] Rekor run direset.");
+    }
 }

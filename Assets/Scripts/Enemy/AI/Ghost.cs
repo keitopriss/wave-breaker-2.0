@@ -118,6 +118,9 @@ public class Ghost : MonoBehaviour, IDamageable, IGhostTarget
         bodyCollider.offset = new Vector2(0f, 0.35f);
         bodyCollider.isTrigger = false;
 
+        // Musuh melewati batu/pilar arena (player tetap terhalang).
+        ArenaProps.IgnoreCollisions(bodyCollider);
+
         BuildVisuals();
         CachePlayer();
         GhostSpirit.Register(this);

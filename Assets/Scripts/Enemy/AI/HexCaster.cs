@@ -37,6 +37,11 @@ public class HexCaster : MonoBehaviour, IDamageable, IGhostTarget
     [SerializeField, Min(1)] private int projectileCount = 3;
     [SerializeField, Range(0f, 45f)] private float spreadAngle = 18f;
 
+    [Header("Hindari Rintangan")]
+    [SerializeField, Min(0.2f)] private float avoidFeelerLength = 1f;
+    [SerializeField, Range(20f, 80f)] private float avoidSideAngle = 55f;
+    [SerializeField, Min(0f)] private float avoidHoldTime = 0.5f;
+
     [Header("Drop")]
     [SerializeField, Min(0)] private int coinsPerKill = 8;
     [SerializeField, Min(0)] private int orbsPerKill = 2;
@@ -64,6 +69,14 @@ public class HexCaster : MonoBehaviour, IDamageable, IGhostTarget
     private float stuckTimer;
     private float dodgeTimer;
     private int dodgeSign = 1;
+
+    // Hindari rintangan (pola sama seperti Grave Crawler)
+    private readonly RaycastHit2D[] probeHits = new RaycastHit2D[8];
+    private ContactFilter2D probeFilter;
+    private Vector2 contactNormal;
+    private bool hasContactNormal;
+    private int avoidSign;
+    private float avoidSideTimer;
 
     private Rigidbody2D body;
     private CircleCollider2D bodyCollider;
@@ -112,6 +125,11 @@ public class HexCaster : MonoBehaviour, IDamageable, IGhostTarget
         bodyCollider.radius = 0.3f;
         bodyCollider.offset = new Vector2(0f, 0.45f);
         bodyCollider.isTrigger = false;
+
+        probeFilter = new ContactFilter2D();
+        probeFilter.useTriggers = false;
+        probeFilter.SetLayerMask(Physics2D.AllLayers);
+        probeFilter.useDepth = false;
 
         BuildVisuals();
         CachePlayer();
@@ -213,12 +231,14 @@ public class HexCaster : MonoBehaviour, IDamageable, IGhostTarget
 
         if (distance < retreatDistance)
         {
-            desired = -dir;
+            // Menjauh sambil menghindar supaya tidak terjepit sudut batu.
+            desired = ComputeSteer(-dir);
             speed = moveSpeed;
         }
         else if (distance > idealMaxDistance || !HasLineOfSight())
         {
-            desired = dir;
+            // Mendekat sambil menghindar batu/pilar/dinding di depan.
+            desired = ComputeSteer(dir);
             speed = moveSpeed;
         }
         else
@@ -252,6 +272,152 @@ public class HexCaster : MonoBehaviour, IDamageable, IGhostTarget
         body.linearVelocity = desired * speed;
     }
 
+    /// <summary>
+    /// Arah gerak akhir: lurus kalau bersih, memutar ke sisi yang lega kalau
+    /// ada batu/pilar/dinding di depan, menyusuri permukaan kalau menempel.
+    /// Pola sama seperti Grave Crawler.
+    /// </summary>
+    private Vector2 ComputeSteer(Vector2 desired)
+    {
+        if (desired.sqrMagnitude < 0.0001f) return Vector2.zero;
+        desired.Normalize();
+
+        Vector2 origin = (Vector2)transform.position + new Vector2(0f, 0.45f);
+        const float radius = 0.3f;
+
+        if (avoidSideTimer > 0f) avoidSideTimer = Mathf.Max(0f, avoidSideTimer - Time.fixedDeltaTime);
+
+        Vector2 leftDir = Rotate(desired, avoidSideAngle);
+        Vector2 rightDir = Rotate(desired, -avoidSideAngle);
+
+        bool frontBlocked = StaticHit(origin, desired, avoidFeelerLength, radius, out RaycastHit2D frontHit);
+        float leftFree = FreeDistance(origin, leftDir, avoidFeelerLength, radius);
+        float rightFree = FreeDistance(origin, rightDir, avoidFeelerLength, radius);
+
+        int preferredSign = leftFree >= rightFree ? 1 : -1;
+
+        if (frontBlocked)
+        {
+            // Komit ke satu sisi sebentar supaya tidak goyang di sudut batu.
+            if (avoidSideTimer <= 0f || avoidSign == 0)
+            {
+                avoidSign = preferredSign;
+            }
+            else
+            {
+                float committedFree = avoidSign > 0 ? leftFree : rightFree;
+                float preferredFree = preferredSign > 0 ? leftFree : rightFree;
+                if (preferredFree > committedFree + 0.35f) avoidSign = preferredSign;
+            }
+
+            avoidSideTimer = Mathf.Max(0.01f, avoidHoldTime);
+
+            Vector2 sideDir = avoidSign > 0 ? leftDir : rightDir;
+            Vector2 steer;
+
+            if (frontHit.collider != null)
+            {
+                Vector2 normal = frontHit.normal;
+                Vector2 tangent = normal.sqrMagnitude > 0.01f
+                    ? desired - normal * Vector2.Dot(desired, normal)
+                    : Vector2.zero;
+
+                if (tangent.sqrMagnitude < 0.05f)
+                {
+                    steer = sideDir;
+                }
+                else
+                {
+                    tangent.Normalize();
+                    if (Vector2.Dot(tangent, sideDir) < 0f) tangent = -tangent;
+                    steer = (tangent * 0.65f + sideDir * 0.35f).normalized;
+                }
+            }
+            else
+            {
+                steer = sideDir;
+            }
+
+            hasContactNormal = false;
+            return steer;
+        }
+
+        // Depan kosong tapi badan masih menempel penghalang: susuri permukaannya.
+        if (hasContactNormal && Vector2.Dot(desired, contactNormal) < -0.15f)
+        {
+            Vector2 slide = desired - contactNormal * Vector2.Dot(desired, contactNormal);
+            if (slide.sqrMagnitude > 0.02f)
+            {
+                slide.Normalize();
+                if (avoidSign != 0)
+                {
+                    Vector2 sideDir = avoidSign > 0 ? leftDir : rightDir;
+                    if (Vector2.Dot(slide, sideDir) < 0f) slide = -slide;
+                }
+
+                hasContactNormal = false;
+                return (slide * 0.85f + desired * 0.15f).normalized;
+            }
+        }
+
+        hasContactNormal = false;
+        return desired;
+    }
+
+    /// <summary>Circle cast pendek, hanya peduli collider statis non-trigger (batu/pilar/dinding).</summary>
+    private bool StaticHit(Vector2 origin, Vector2 direction, float distance, float radius, out RaycastHit2D best)
+    {
+        best = default;
+        int count = Physics2D.CircleCast(origin, radius, direction, probeFilter, probeHits, distance);
+
+        float bestDistance = float.MaxValue;
+        bool found = false;
+
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit2D hit = probeHits[i];
+            if (hit.collider == null || hit.collider.isTrigger) continue;
+            if (hit.collider.attachedRigidbody != null) continue; // player / musuh lain / peluru
+            if (hit.distance >= bestDistance) continue;
+
+            bestDistance = hit.distance;
+            best = hit;
+            found = true;
+        }
+
+        return found;
+    }
+
+    private float FreeDistance(Vector2 origin, Vector2 direction, float distance, float radius)
+    {
+        return StaticHit(origin, direction, distance, radius, out RaycastHit2D hit) ? hit.distance : distance;
+    }
+
+    private static Vector2 Rotate(Vector2 vector, float degrees)
+    {
+        float radians = degrees * Mathf.Deg2Rad;
+        float cos = Mathf.Cos(radians);
+        float sin = Mathf.Sin(radians);
+        return new Vector2(vector.x * cos - vector.y * sin, vector.x * sin + vector.y * cos);
+    }
+
+    private void OnCollisionStay2D(Collision2D collision)
+    {
+        if (state == State.Dead || collision.rigidbody != null) return;
+
+        Vector2 normal = Vector2.zero;
+        int contactCount = collision.contactCount;
+        for (int i = 0; i < contactCount; i++)
+        {
+            normal += collision.GetContact(i).normal;
+        }
+
+        if (normal.sqrMagnitude < 0.0001f) return;
+
+        contactNormal = normal.normalized;
+        hasContactNormal = true;
+    }
+
     private bool CanShoot(float distance)
     {
         if (distance < idealMinDistance || distance > idealMaxDistance) return false;
@@ -282,14 +448,6 @@ public class HexCaster : MonoBehaviour, IDamageable, IGhostTarget
 
         state = State.Move;
         cooldownTimer = fireCooldown;
-    }
-
-    private static Vector2 Rotate(Vector2 v, float degrees)
-    {
-        float rad = degrees * Mathf.Deg2Rad;
-        float cos = Mathf.Cos(rad);
-        float sin = Mathf.Sin(rad);
-        return new Vector2(v.x * cos - v.y * sin, v.x * sin + v.y * cos);
     }
 
     private Vector2 GetMuzzle()

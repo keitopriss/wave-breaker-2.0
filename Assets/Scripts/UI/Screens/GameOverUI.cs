@@ -40,8 +40,9 @@ public class GameOverUI : MonoBehaviour
     private const int StatsDividerY = 136;
     private const int StatY1 = 120;
     private const int StatY2 = 104;
-    private const int ButtonsDividerY = 96;
-    private const int ButtonTopY = 76;
+    private const int RecordY = 97;
+    private const int ButtonsDividerY = 89;
+    private const int ButtonTopY = 69;
     private const int ButtonPitch = 24;
     private const int HintDividerY = 32;
     private const int HintY = 12;
@@ -77,6 +78,9 @@ public class GameOverUI : MonoBehaviour
     private bool subscribed;
     private bool triggered;
     private bool victory;
+    private bool submitted;
+    private RunRecord.Result submitResult;
+    private float recordAnimTimer;
 
     private void Awake()
     {
@@ -194,12 +198,25 @@ public class GameOverUI : MonoBehaviour
 
         this.victory = victory;
 
+        // Catat rekor run ini sekali saja (rekor utama: fase tertinggi).
+        if (!submitted)
+        {
+            submitted = true;
+            submitResult = RunRecord.Submit(
+                CurrentPhase(),
+                CurrentKills(),
+                CurrentLevel(),
+                CurrentEarnedCoins(),
+                victory);
+        }
+
         if (overlay != null)
             overlay.color = victory
                 ? new Color(0.12f, 0.09f, 0f, 0.7f)
                 : new Color(0.1f, 0f, 0f, 0.72f);
 
         IsOpen = true;
+        recordAnimTimer = 0f;
         selectedIndex = 0;
         hoveredIndex = -1;
         hasMouseSample = false;
@@ -218,6 +235,18 @@ public class GameOverUI : MonoBehaviour
         if (keyboard == null) return;
 
         HandleInput(keyboard);
+
+        // Badge REKOR BARU! berkedip: gambar ulang berkala (waktu berhenti
+        // saat layar tampil, jadi pakai waktu realtime).
+        if (submitResult.AnyRecord)
+        {
+            recordAnimTimer += Time.unscaledDeltaTime;
+            if (recordAnimTimer >= 0.25f)
+            {
+                recordAnimTimer = 0f;
+                Draw();
+            }
+        }
     }
 
     private void HandleInput(Keyboard keyboard)
@@ -358,28 +387,16 @@ public class GameOverUI : MonoBehaviour
         PixelFont.DrawCentered(surface, victory ? "MENANG" : "GAME OVER", PanelWidth / 2, TitleY,
             victory ? PixelPalette.Gold : PixelPalette.RedLight, 3, true);
 
-        int phase = 1;
-        int maxPhase = 10;
-        int kills = 0;
-
-        var progress = RunProgress.Instance;
-        if (progress != null)
-        {
-            phase = progress.Phase;
-            maxPhase = progress.MaxPhase;
-            kills = progress.TotalKills;
-        }
-
-        int level = 1;
-        var playerLevel = PlayerLevel.Instance;
-        if (playerLevel != null) level = playerLevel.Level;
-
-        int earned = 0;
-        var wallet = CoinWallet.Instance;
-        if (wallet != null) earned = wallet.EarnedThisRun;
+        int phase = CurrentPhase();
+        int maxPhase = RunProgress.Instance != null ? RunProgress.Instance.MaxPhase : 10;
+        int kills = CurrentKills();
+        int level = CurrentLevel();
+        int earned = CurrentEarnedCoins();
 
         DrawStatRow(surface, "FASE " + phase + "/" + maxPhase, "KILL " + kills, StatY1);
         DrawStatRow(surface, "LV " + level, "KOIN +" + earned, StatY2);
+
+        DrawRecordLine(surface);
 
         surface.Fill(12, StatsDividerY, PanelWidth - 24, 1, DividerColor);
         surface.Fill(12, ButtonsDividerY, PanelWidth - 24, 1, DividerColor);
@@ -390,6 +407,59 @@ public class GameOverUI : MonoBehaviour
         PixelFont.DrawCentered(surface, "ENTER = PILIH", PanelWidth / 2, HintY, DimText, 1);
 
         ApplySurface(surface);
+    }
+
+    /// <summary>Baris rekor permanen; badge REKOR BARU! berkedip kalau run ini mencetak rekor.</summary>
+    private void DrawRecordLine(PixelSurface surface)
+    {
+        string text;
+        Color32 color;
+
+        if (victory)
+        {
+            text = "MENANG " + RunRecord.Wins + " KALI";
+            color = PixelPalette.Gold;
+        }
+        else
+        {
+            text = "REKOR FASE " + RunRecord.BestPhase + "  KILL " + RunRecord.BestKills;
+            color = DimText;
+        }
+
+        if (submitResult.AnyRecord)
+        {
+            // Badge singkat supaya baris tetap muat di panel; detail rekor
+            // (fase/kill) sudah terbaca dari baris statistik di atasnya.
+            text = victory
+                ? "REKOR BARU! MENANG " + RunRecord.Wins + " KALI"
+                : "REKOR BARU! FASE " + RunRecord.BestPhase;
+
+            // Berkedip pelan supaya badge terasa seperti pencapaian.
+            bool on = Mathf.Sin(Time.realtimeSinceStartup * 5f) > -0.2f;
+            color = on ? PixelPalette.Gold : PixelPalette.RedLight;
+        }
+
+        PixelFont.DrawCentered(surface, text, PanelWidth / 2, RecordY, color, 1);
+    }
+
+    private static int CurrentPhase()
+    {
+        return RunProgress.Instance != null ? RunProgress.Instance.Phase : 1;
+    }
+
+    private static int CurrentKills()
+    {
+        return RunProgress.Instance != null ? RunProgress.Instance.TotalKills : 0;
+    }
+
+    private static int CurrentLevel()
+    {
+        return PlayerLevel.Instance != null ? PlayerLevel.Instance.Level : 1;
+    }
+
+    private static int CurrentEarnedCoins()
+    {
+        return CoinWallet.Instance != null ? CoinWallet.Instance.EarnedThisRun : 0;
     }
 
     private void DrawButtons(PixelSurface surface)

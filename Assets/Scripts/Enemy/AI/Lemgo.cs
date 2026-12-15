@@ -33,14 +33,20 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
     [SerializeField, Min(0.05f)] private float chargeSpeed = 8.5f;
     [SerializeField, Min(0.05f)] private float chargeMaxDistance = 4.5f;
     [SerializeField, Min(0.05f)] private float chargeMaxTime = 0.7f;
-    [SerializeField, Min(0.05f)] private float recoverTime = 10f;
+    // Jeda animasi setelah menyeruduk/hentak; bukan cooldown skill.
+    [SerializeField, Min(0.05f)] private float recoverTime = 1.5f;
+    // Cooldown serudukan sendiri, berjalan terpisah dari cooldown hentak.
+    [SerializeField, Min(0f)] private float chargeCooldownTime = 5f;
     [SerializeField, Min(0f)] private float knockbackForce = 6f;
     [SerializeField, Min(0.05f)] private float knockbackDuration = 0.22f;
     [SerializeField, Min(0f)] private float hitStunTime = 0.02f;
 
     [Header("Hentak Bumi (serangan ke-2)")]
-    [SerializeField, Min(0.5f)] private float slamTriggerRange = 3f;
-    [SerializeField, Min(0.5f)] private float chargeMinRange = 3.4f;
+    // Cooldown hentak berjalan sendiri, tidak menunggu cooldown serudukan
+    // (dan sebaliknya). Prioritas jarak: hentak di dekat, serudukan di jauh.
+    [SerializeField, Min(0.5f)] private float slamTriggerRange = 2.6f;
+    [SerializeField, Min(0.5f)] private float chargeMinRange = 2.8f;
+    [SerializeField, Min(0f)] private float slamCooldownTime = 3f;
     [SerializeField, Min(0.5f)] private float slamRadius = 3f;
     [SerializeField, Min(1)] private int slamRepeatCount = 2;
     // Sedikit di atas i-frame player (0,6 detik) supaya hentakan kedua ikut kena.
@@ -54,6 +60,10 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
     [Header("Hindari Rintangan")]
     [SerializeField, Min(0.2f)] private float avoidFeelerLength = 1.3f;
     [SerializeField, Range(20f, 80f)] private float avoidSideAngle = 55f;
+    [SerializeField, Min(0f)] private float avoidHoldTime = 0.5f;
+    [SerializeField, Range(45f, 90f)] private float dodgeAngle = 90f;
+    [SerializeField, Min(0.05f)] private float stuckTime = 0.35f;
+    [SerializeField, Min(0.05f)] private float dodgeTime = 0.6f;
 
     [Header("Visual")]
     [SerializeField] private int sortingOrder = 3;
@@ -83,6 +93,9 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
     private int stuckFrames;
     private int slamBurstsLeft;
     private float slamTimer;
+    // Cooldown kedua skill, berjalan independen satu sama lain.
+    private float slamCooldownTimer;
+    private float chargeCooldownTimer;
 
     // Radius deteksi serudukan: badan Lemgo besar, jadi sedikit lebih lebar
     // dari jarak kaki ke kaki saja.
@@ -91,6 +104,15 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
 
     private readonly RaycastHit2D[] probeHits = new RaycastHit2D[8];
     private ContactFilter2D probeFilter;
+
+    // Hindari rintangan (pola sama seperti Grave Crawler)
+    private Vector2 contactNormal;
+    private bool hasContactNormal;
+    private int avoidSign;
+    private int dodgeSign;
+    private float avoidSideTimer;
+    private float dodgeTimer;
+    private float avoidStuckTimer;
 
     private Rigidbody2D body;
     private CircleCollider2D bodyCollider;
@@ -213,6 +235,11 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
         if (flashTimer > 0f) flashTimer = Mathf.Max(0f, flashTimer - Time.deltaTime);
         if (stunTimer > 0f) stunTimer = Mathf.Max(0f, stunTimer - Time.deltaTime);
 
+        // Cooldown kedua skill berjalan terus di state apa pun, supaya
+        // hentak tidak menunggu cooldown serudukan dan sebaliknya.
+        if (slamCooldownTimer > 0f) slamCooldownTimer = Mathf.Max(0f, slamCooldownTimer - Time.deltaTime);
+        if (chargeCooldownTimer > 0f) chargeCooldownTimer = Mathf.Max(0f, chargeCooldownTimer - Time.deltaTime);
+
         if (!PlayerAlive)
         {
             state = State.Chase;
@@ -278,21 +305,16 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
 
             case State.Recover:
                 recoverTimer -= Time.deltaTime;
-                if (recoverTimer <= 0f) state = State.Chase;
+
+                // Skill yang sudah siap boleh memutus recover sejak frame
+                // pertama: cooldown tiap skill tidak menunggu skill lain.
+                TryBeginAttack(distance, toPlayer);
+
+                if (state == State.Recover && recoverTimer <= 0f) state = State.Chase;
                 break;
 
             default:
-                // Dua gaya serang: hentak bumi saat berdekatan,
-                // serudukan saat agak jauh.
-                if (stunTimer <= 0f)
-                {
-                    // Sangat dekat: hentak bumi. Jarak menengah: serudukan.
-                    // Di antaranya Lemgo terus mendekat dulu.
-                    if (distance <= slamTriggerRange)
-                        BeginSlam();
-                    else if (distance >= chargeMinRange && distance <= attackRange)
-                        BeginWindup(toPlayer);
-                }
+                TryBeginAttack(distance, toPlayer);
                 break;
         }
 
@@ -355,13 +377,31 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
         Vector2 desired = toPlayer.normalized;
         Vector2 steer = ComputeSteer(desired);
         float speed = moveSpeed * (state == State.Recover ? RecoverMoveFactor : 1f);
+
+        // Penyelamat: sudah mendorong ke depan tapi badan hampir tidak bergerak
+        // (terjepit batu + dinding / sudut). Keluar menyamping sebentar.
+        if (dodgeTimer <= 0f && steer.sqrMagnitude > 0.04f &&
+            body.linearVelocity.magnitude < speed * 0.3f)
+        {
+            avoidStuckTimer += Time.fixedDeltaTime;
+            if (avoidStuckTimer >= stuckTime)
+            {
+                avoidStuckTimer = 0f;
+                steer = StartDodge(desired);
+            }
+        }
+        else
+        {
+            avoidStuckTimer = 0f;
+        }
+
         body.linearVelocity = steer * speed;
     }
 
     /// <summary>
-    /// Steer sederhana: lurus ke player; kalau depan terhalang statis
-    /// (batu/pilar/dinding), belok ke sisi yang lebih lega. Lemgo lambat,
-    /// jadi versi ringkas pola avoidance Grave Crawler sudah cukup.
+    /// Arah gerak akhir: lurus ke player kalau bersih, memutar ke sisi yang lega
+    /// kalau ada batu/pilar/dinding di depan, dan menyusuri permukaan kalau badan
+    /// masih menempel penghalang. Pola sama seperti Grave Crawler.
     /// </summary>
     private Vector2 ComputeSteer(Vector2 desired)
     {
@@ -371,14 +411,131 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
         Vector2 origin = (Vector2)transform.position + new Vector2(0f, 0.3f * BodyScale);
         float radius = 0.34f * BodyScale;
 
-        if (!StaticHit(origin, desired, avoidFeelerLength, radius, out _))
-            return desired;
+        if (avoidSideTimer > 0f) avoidSideTimer = Mathf.Max(0f, avoidSideTimer - Time.fixedDeltaTime);
+
+        // 1) Sedang dodge: keluar dari jepitan secara tegas.
+        if (dodgeTimer > 0f)
+        {
+            dodgeTimer = Mathf.Max(0f, dodgeTimer - Time.fixedDeltaTime);
+            hasContactNormal = false;
+            Vector2 dodge = Rotate(desired, dodgeSign * dodgeAngle);
+            return (dodge * 0.85f + desired * 0.15f).normalized;
+        }
 
         Vector2 leftDir = Rotate(desired, avoidSideAngle);
         Vector2 rightDir = Rotate(desired, -avoidSideAngle);
+
+        bool frontBlocked = StaticHit(origin, desired, avoidFeelerLength, radius, out RaycastHit2D frontHit);
         float leftFree = FreeDistance(origin, leftDir, avoidFeelerLength, radius);
         float rightFree = FreeDistance(origin, rightDir, avoidFeelerLength, radius);
-        return leftFree >= rightFree ? leftDir : rightDir;
+
+        int preferredSign = leftFree >= rightFree ? 1 : -1;
+
+        if (frontBlocked)
+        {
+            // Komit ke satu sisi supaya tidak goyang bolak-balik di sudut batu,
+            // tapi pindah sisi kalau sisi yang dikomit ternyata buntu.
+            if (avoidSideTimer <= 0f || avoidSign == 0)
+            {
+                avoidSign = preferredSign;
+            }
+            else
+            {
+                float committedFree = avoidSign > 0 ? leftFree : rightFree;
+                float preferredFree = preferredSign > 0 ? leftFree : rightFree;
+                if (preferredFree > committedFree + 0.35f) avoidSign = preferredSign;
+            }
+
+            avoidSideTimer = Mathf.Max(0.01f, avoidHoldTime);
+
+            Vector2 sideDir = avoidSign > 0 ? leftDir : rightDir;
+            Vector2 steer;
+
+            if (frontHit.collider != null)
+            {
+                Vector2 normal = frontHit.normal;
+                Vector2 tangent = normal.sqrMagnitude > 0.01f
+                    ? desired - normal * Vector2.Dot(desired, normal)
+                    : Vector2.zero;
+
+                if (tangent.sqrMagnitude < 0.05f)
+                {
+                    steer = sideDir;
+                }
+                else
+                {
+                    tangent.Normalize();
+                    if (Vector2.Dot(tangent, sideDir) < 0f) tangent = -tangent;
+                    steer = (tangent * 0.65f + sideDir * 0.35f).normalized;
+                }
+            }
+            else
+            {
+                steer = sideDir;
+            }
+
+            hasContactNormal = false;
+            return steer;
+        }
+
+        // 2) Depan kosong tapi badan masih menempel penghalang: susuri permukaannya.
+        if (hasContactNormal && Vector2.Dot(desired, contactNormal) < -0.15f)
+        {
+            Vector2 slide = desired - contactNormal * Vector2.Dot(desired, contactNormal);
+            if (slide.sqrMagnitude > 0.02f)
+            {
+                slide.Normalize();
+                if (avoidSign != 0)
+                {
+                    Vector2 sideDir = avoidSign > 0 ? leftDir : rightDir;
+                    if (Vector2.Dot(slide, sideDir) < 0f) slide = -slide;
+                }
+
+                hasContactNormal = false;
+                return (slide * 0.85f + desired * 0.15f).normalized;
+            }
+        }
+
+        hasContactNormal = false;
+        return desired;
+    }
+
+    /// <summary>Dodge darurat ke sisi yang paling lega dan mengunci arahnya sebentar.</summary>
+    private Vector2 StartDodge(Vector2 desired)
+    {
+        Vector2 origin = (Vector2)transform.position + new Vector2(0f, 0.3f * BodyScale);
+        float radius = 0.34f * BodyScale;
+        float probeDistance = avoidFeelerLength * 1.2f;
+        float left = FreeDistance(origin, Rotate(desired, dodgeAngle), probeDistance, radius);
+        float right = FreeDistance(origin, Rotate(desired, -dodgeAngle), probeDistance, radius);
+
+        int sign = left >= right ? 1 : -1;
+        if (Mathf.Abs(left - right) < 0.1f && avoidSign != 0) sign = -avoidSign;
+
+        dodgeSign = sign;
+        avoidSign = sign;
+        avoidSideTimer = Mathf.Max(0.01f, avoidHoldTime);
+        dodgeTimer = Mathf.Max(0.1f, dodgeTime);
+
+        Vector2 dodge = Rotate(desired, sign * dodgeAngle);
+        return (dodge * 0.85f + desired * 0.15f).normalized;
+    }
+
+    private void OnCollisionStay2D(Collision2D collision)
+    {
+        if (state == State.Dead || collision.rigidbody != null) return;
+
+        Vector2 normal = Vector2.zero;
+        int contactCount = collision.contactCount;
+        for (int i = 0; i < contactCount; i++)
+        {
+            normal += collision.GetContact(i).normal;
+        }
+
+        if (normal.sqrMagnitude < 0.0001f) return;
+
+        contactNormal = normal.normalized;
+        hasContactNormal = true;
     }
 
     private bool StaticHit(Vector2 origin, Vector2 direction, float distance, float radius, out RaycastHit2D best)
@@ -416,9 +573,29 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
         return new Vector2(vector.x * cos - vector.y * sin, vector.x * sin + vector.y * cos);
     }
 
+    /// <summary>
+    /// Pilih skill berdasarkan jarak dan kesiapan cooldown masing-masing.
+    /// Hentak bumi diprioritaskan saat dekat; serudukan saat menengah-jauh.
+    /// Keduanya boleh dipakai bergantian tanpa menunggu cooldown satunya.
+    /// </summary>
+    private void TryBeginAttack(float distance, Vector2 toPlayer)
+    {
+        if (stunTimer > 0f) return;
+
+        if (slamCooldownTimer <= 0f && distance <= slamTriggerRange)
+        {
+            BeginSlam();
+            return;
+        }
+
+        if (chargeCooldownTimer <= 0f && distance >= chargeMinRange && distance <= attackRange)
+            BeginWindup(toPlayer);
+    }
+
     private void BeginWindup(Vector2 toPlayer)
     {
         state = State.Windup;
+        chargeCooldownTimer = Mathf.Max(0f, chargeCooldownTime);
         windupTimer = Mathf.Max(0.01f, windupTime);
         body.linearVelocity = Vector2.zero;
         if (bodyRenderer != null) bodyRenderer.sprite = LemgoArt.Attack;
@@ -433,6 +610,7 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
     private void BeginSlam()
     {
         state = State.Slam;
+        slamCooldownTimer = Mathf.Max(0f, slamCooldownTime);
         slamBurstsLeft = Mathf.Max(1, slamRepeatCount);
         body.linearVelocity = Vector2.zero;
         if (bodyRenderer != null) bodyRenderer.sprite = LemgoArt.Attack;

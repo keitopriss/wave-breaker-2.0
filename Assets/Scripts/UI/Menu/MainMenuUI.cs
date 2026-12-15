@@ -52,6 +52,7 @@ public class MainMenuUI : MonoBehaviour
     private const int TitleTopY = 146;
     private const int TitleBottomY = 110;
     private const int SubtitleY = 96;
+    private const int RecordY = 86;
     private const int MenuFirstY = 68;
     private const int MenuPitch = 24;
 
@@ -778,6 +779,16 @@ public class MainMenuUI : MonoBehaviour
         int lineGap = 6;
         surface.Fill(PanelWidth / 2 - subtitleWidth / 2 - lineGap - 22, lineY, 22, 1, DividerColor);
         surface.Fill(PanelWidth / 2 + subtitleWidth / 2 + lineGap, lineY, 22, 1, DividerColor);
+
+        // Rekor permanen: fase tertinggi yang pernah dicapai.
+        if (!RunRecord.IsEmpty)
+        {
+            string record = "REKOR FASE " + RunRecord.BestPhase
+                + "  KILL " + RunRecord.BestKills
+                + (RunRecord.Wins > 0 ? "  MENANG " + RunRecord.Wins + "X" : "");
+            PixelFont.DrawCentered(surface, record, PanelWidth / 2, RecordY,
+                PixelPalette.Gold, 1);
+        }
 
         for (int i = 0; i < TitleLabels.Length; i++)
             DrawTitleRow(surface, i);
