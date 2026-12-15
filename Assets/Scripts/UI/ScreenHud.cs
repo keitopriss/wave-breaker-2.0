@@ -53,6 +53,10 @@ public class ScreenHud : MonoBehaviour
     private const int EscHintGap = 6;
     private const float EscHintAlpha = 0.8f;
 
+    // Ikon Esc memudar saat player bergerak atau menembak, muncul saat diam.
+    private const float EscHintFadeSpeed = 3.2f;   // alpha per detik
+    private const float EscHintMoveThreshold = 0.04f; // kecepatan kuadrat minimum
+
 
     private static readonly Color32 TimerPausedColor = new Color32(150, 130, 110, 255);
 
@@ -88,6 +92,8 @@ public class ScreenHud : MonoBehaviour
     private Camera cam;
     private PlayerHealth health;
     private PlayerLevel level;
+    private Rigidbody2D playerBody;
+    private WeaponController weapon;
 
     private SpriteRenderer hpRenderer;
     private SpriteRenderer xpRenderer;
@@ -120,6 +126,7 @@ public class ScreenHud : MonoBehaviour
     private int levelTextWidth = 1;
     private int escHintWidth = 1;
     private int escHintHeight = 1;
+    private float escHintCurrentAlpha = EscHintAlpha;
 
     private void Awake()
     {
@@ -171,6 +178,12 @@ public class ScreenHud : MonoBehaviour
 
         if (health == null) health = PlayerHealth.Instance;
         if (level == null) level = PlayerLevel.Instance;
+
+        if (playerBody == null && health != null)
+            playerBody = health.GetComponent<Rigidbody2D>();
+
+        if (weapon == null)
+            weapon = Object.FindAnyObjectByType<WeaponController>();
 
         float ortho = cam.orthographicSize;
         float halfWidth = ortho * cam.aspect;
@@ -281,6 +294,21 @@ public class ScreenHud : MonoBehaviour
                 halfWidth - margin - hintWidth * 0.5f,
                 -ortho + margin + hintHeight * 0.5f,
                 1f);
+
+            // Hilang saat bergerak / menembak, muncul saat diam tanpa tembak.
+            bool moving = playerBody != null &&
+                playerBody.linearVelocity.sqrMagnitude > EscHintMoveThreshold;
+            bool shooting = weapon != null && weapon.IsTriggerHeld;
+            float target = (moving || shooting) ? 0f : EscHintAlpha;
+
+            escHintCurrentAlpha = Mathf.MoveTowards(
+                escHintCurrentAlpha, target, EscHintFadeSpeed * Time.unscaledDeltaTime);
+
+            escHintRenderer.enabled = escHintCurrentAlpha > 0.01f;
+
+            Color color = escHintRenderer.color;
+            color.a = escHintCurrentAlpha;
+            escHintRenderer.color = color;
         }
     }
 

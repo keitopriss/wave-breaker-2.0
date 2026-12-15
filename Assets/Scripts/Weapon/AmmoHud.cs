@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Indikator ammo bergaya pixel di bawah bar HP (kiri atas layar):
-/// angka "sekarang/kapasitas" + ikon peluru, tanpa panel.
+/// satu ikon peluru besar lalu angka "sekarang/kapasitas", tanpa panel.
 /// Semua gambar dibuat runtime ke satu Texture2D kecil (Point filter),
 /// jadi tidak butuh aset art atau prefab tambahan.
 /// </summary>
@@ -21,9 +21,9 @@ public class AmmoHud : MonoBehaviour
 
     private const int Padding = 2;
     private const int TextGap = 3;
-    private const int PipGap = 1;
     private const int PipWidth = 5;
     private const int PipHeight = 9;
+    private const int PipScale = 2;
     private const int GlyphWidth = 3;
     private const int GlyphHeight = 5;
     private const int GlyphAdvance = GlyphWidth + 1;
@@ -164,10 +164,14 @@ public class AmmoHud : MonoBehaviour
         string ammoText = filled + "/" + capacity;
         int textWidth = MeasureText(ammoText, TextScale);
         int textHeight = GlyphHeight * TextScale;
-        int contentHeight = Mathf.Max(PipHeight, textHeight);
 
-        int pipWidth = capacity * PipWidth + Mathf.Max(0, capacity - 1) * PipGap;
-        int contentWidth = textWidth + TextGap + pipWidth;
+        // Satu ikon peluru besar (pip diskala 2x) lalu teks angka,
+        // jadi lebarnya tidak tergantung kapasitas magazine.
+        int iconWidth = PipWidth * PipScale;
+        int iconHeight = PipHeight * PipScale;
+        int contentHeight = Mathf.Max(iconHeight, textHeight);
+
+        int contentWidth = iconWidth + TextGap + textWidth;
         int hintWidth = MeasureText(HintText, 1);
         int width = Mathf.Max(contentWidth, hintWidth) + Padding * 2;
 
@@ -179,13 +183,12 @@ public class AmmoHud : MonoBehaviour
 
         for (int i = 0; i < pixels.Length; i++) pixels[i] = Transparent;
 
-        int textY = contentBase + (contentHeight - textHeight) / 2;
-        DrawText(ammoText, Padding, textY, reloading);
+        int iconY = contentBase + (contentHeight - iconHeight) / 2;
+        bool iconFilled = reloading ? blink : filled > 0;
+        DrawBulletIcon(Padding, iconY, iconFilled, reloading && blink);
 
-        int pipX = Padding + textWidth + TextGap;
-        int pipY = contentBase + (contentHeight - PipHeight) / 2;
-        for (int i = 0; i < capacity; i++)
-            DrawPip(pipX + i * (PipWidth + PipGap), pipY, i < filled, reloading && blink);
+        int textY = contentBase + (contentHeight - textHeight) / 2;
+        DrawText(ammoText, Padding + iconWidth + TextGap, textY, reloading);
 
         DrawHint(Padding, hintY);
 
@@ -278,7 +281,8 @@ public class AmmoHud : MonoBehaviour
         DrawTextPass(HintText, x, y, HintColor, 0, 1);
     }
 
-    private void DrawPip(int x, int y, bool filled, bool emptyBlink)
+    /// <summary>Satu ikon peluru besar (mask pip diskala PipScale).</summary>
+    private void DrawBulletIcon(int x, int y, bool filled, bool emptyBlink)
     {
         Color32 emptyOutline = emptyBlink ? EmptyOutlineBlink : EmptyOutline;
 
@@ -307,7 +311,9 @@ public class AmmoHud : MonoBehaviour
                     color = cell == '1' ? emptyOutline : EmptyFill;
                 }
 
-                Px(x + col, y + (PipHeight - 1 - row), color);
+                int px = x + col * PipScale;
+                int py = y + (PipHeight - 1 - row) * PipScale;
+                FillPx(px, py, color, PipScale);
             }
         }
     }

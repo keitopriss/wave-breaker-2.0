@@ -49,15 +49,17 @@ public class WeaponController : MonoBehaviour
     private bool isReloading;
     private float reloadTimer;
 
-    // Sprite pistol asli (disimpan saat Awake, dikembalikan untuk pistol/rifle).
+    // Sprite pistol asli (disimpan saat Awake, dikembalikan untuk pistol).
     private Sprite pistolSideSprite;
     private Sprite pistolDiagUpSprite;
     private Sprite pistolDiagDownSprite;
 
-    private static Sprite shotgunSideSprite;
-    private static Sprite shotgunDiagUpSprite;
-    private static Sprite shotgunDiagDownSprite;
-    private static bool shotgunSpritesTried;
+    // Sprite senjata lain dari Resources/Weapon (indeks: 0 pistol, 1 shotgun,
+    // 2 rifle), dimuat sekali lalu dipakai ulang.
+    private static readonly Sprite[] LoadoutSide = new Sprite[3];
+    private static readonly Sprite[] LoadoutDiagUp = new Sprite[3];
+    private static readonly Sprite[] LoadoutDiagDown = new Sprite[3];
+    private static bool loadoutSpritesTried;
 
     /// <summary>Amunisi di magazine saat ini (0 - MagazineSize).</summary>
     public int CurrentAmmo => currentAmmo;
@@ -67,6 +69,9 @@ public class WeaponController : MonoBehaviour
 
     /// <summary>True saat pistol sedang di-reload.</summary>
     public bool IsReloading => isReloading;
+
+    /// <summary>True saat tombol tembak sedang ditahan (dipakai HUD).</summary>
+    public bool IsTriggerHeld => attackAction != null && attackAction.IsPressed();
 
     /// <summary>Progres reload 0..1 (0 kalau tidak sedang reload).</summary>
     public float ReloadProgress =>
@@ -408,7 +413,7 @@ public class WeaponController : MonoBehaviour
                 recoilTime = 0.14f;
                 flashTime = 0.09f;
                 reloadShakeAmplitude = 0.035f;
-                ApplyWeaponSprites(true);
+                ApplyWeaponSprites(1);
                 ApplyVisual(Color.white, 1f);
                 break;
 
@@ -425,8 +430,8 @@ public class WeaponController : MonoBehaviour
                 recoilTime = 0.06f;
                 flashTime = 0.04f;
                 reloadShakeAmplitude = 0.012f;
-                ApplyWeaponSprites(false);
-                ApplyVisual(new Color(0.8f, 0.92f, 1f, 1f), 1.08f);
+                ApplyWeaponSprites(2);
+                ApplyVisual(Color.white, 1f);
                 break;
 
             default: // PISTOL bawaan.
@@ -442,7 +447,7 @@ public class WeaponController : MonoBehaviour
                 recoilTime = 0.08f;
                 flashTime = 0.05f;
                 reloadShakeAmplitude = 0.02f;
-                ApplyWeaponSprites(false);
+                ApplyWeaponSprites(0);
                 ApplyVisual(Color.white, 1f);
                 break;
         }
@@ -462,31 +467,32 @@ public class WeaponController : MonoBehaviour
     }
 
     /// <summary>
-    /// Tukar sprite senjata: shotgun memakai aset double-barrel dari
-    /// Resources/Weapon, senjata lain kembali ke sprite pistol asli.
+    /// Tukar sprite senjata sesuai loadout: 0 pistol (sprite asli scene),
+    /// 1 shotgun, 2 rifle. Shotgun & rifle memakai aset di Resources/Weapon;
+    /// kalau asetnya belum ada, sprite pistol tetap dipakai.
     /// </summary>
-    private void ApplyWeaponSprites(bool shotgun)
+    private void ApplyWeaponSprites(int weaponIndex)
     {
-        if (shotgun)
-        {
-            LoadShotgunSprites();
+        if (weaponIndex != 0) LoadLoadoutSprites();
 
-            if (shotgunSideSprite != null) spriteSide = shotgunSideSprite;
-            if (shotgunDiagUpSprite != null) spriteDiagUp = shotgunDiagUpSprite;
-            if (shotgunDiagDownSprite != null) spriteDiagDown = shotgunDiagDownSprite;
-        }
-        else
-        {
-            if (pistolSideSprite != null) spriteSide = pistolSideSprite;
-            if (pistolDiagUpSprite != null) spriteDiagUp = pistolDiagUpSprite;
-            if (pistolDiagDownSprite != null) spriteDiagDown = pistolDiagDownSprite;
-        }
+        int index = Mathf.Clamp(weaponIndex, 0, 2);
+        Sprite side = LoadoutSide[index];
+        Sprite diagUp = LoadoutDiagUp[index];
+        Sprite diagDown = LoadoutDiagDown[index];
+
+        if (side != null) spriteSide = side;
+        if (diagUp != null) spriteDiagUp = diagUp;
+        if (diagDown != null) spriteDiagDown = diagDown;
     }
 
-    private static void LoadShotgunSprites()
+    private static void LoadLoadoutSprites()
     {
-        if (shotgunSpritesTried) return;
-        shotgunSpritesTried = true;
+        if (loadoutSpritesTried) return;
+        loadoutSpritesTried = true;
+
+        LoadoutSide[0] = null; // pistol selalu dari scene (disimpan per instance)
+        LoadoutDiagUp[0] = null;
+        LoadoutDiagDown[0] = null;
 
         Sprite[] sprites = Resources.LoadAll<Sprite>("Weapon");
         for (int i = 0; i < sprites.Length; i++)
@@ -494,18 +500,26 @@ public class WeaponController : MonoBehaviour
             Sprite sprite = sprites[i];
             if (sprite == null) continue;
 
-            if (shotgunSideSprite == null && sprite.name.Contains("shotgun_side"))
-                shotgunSideSprite = sprite;
-            else if (shotgunDiagUpSprite == null && sprite.name.Contains("shotgun_diag_up"))
-                shotgunDiagUpSprite = sprite;
-            else if (shotgunDiagDownSprite == null && sprite.name.Contains("shotgun_diag_down"))
-                shotgunDiagDownSprite = sprite;
+            string name = sprite.name;
+
+            if (name.Contains("shotgun_side")) { LoadoutSide[1] ??= sprite; }
+            else if (name.Contains("shotgun_diag_up")) { LoadoutDiagUp[1] ??= sprite; }
+            else if (name.Contains("shotgun_diag_down")) { LoadoutDiagDown[1] ??= sprite; }
+            else if (name.Contains("rifle_side")) { LoadoutSide[2] ??= sprite; }
+            else if (name.Contains("rifle_diag_up")) { LoadoutDiagUp[2] ??= sprite; }
+            else if (name.Contains("rifle_diag_down")) { LoadoutDiagDown[2] ??= sprite; }
         }
 
-        if (shotgunSideSprite == null || shotgunDiagUpSprite == null || shotgunDiagDownSprite == null)
+        if (LoadoutSide[1] == null || LoadoutDiagUp[1] == null || LoadoutDiagDown[1] == null)
         {
             Debug.LogWarning("[WeaponController] Sprite shotgun tidak lengkap di Resources/Weapon. " +
                 "Pastikan shotgun_side/diag_up/diag_down ter-import sebagai Sprite.");
+        }
+
+        if (LoadoutSide[2] == null || LoadoutDiagUp[2] == null || LoadoutDiagDown[2] == null)
+        {
+            Debug.LogWarning("[WeaponController] Sprite rifle tidak lengkap di Resources/Weapon. " +
+                "Pastikan rifle_side/diag_up/diag_down ter-import sebagai Sprite.");
         }
     }
 

@@ -211,10 +211,6 @@ public static class MainMenuSceneSetup
 
         AssignSpriteField(serialized, "jakePortrait", LoadJakeSprite());
         AssignSpriteField(serialized, "valentinePortrait", LoadValentineSprite());
-        AssignSpriteField(serialized, "titleJake",
-            LoadSpriteAtPath("Assets/Resources/Menu/jake_title.png", "jake_title"));
-        AssignSpriteField(serialized, "titleValentine",
-            LoadSpriteAtPath("Assets/Resources/Menu/valentine_title.png", "valentine_title"));
 
         // AssignSpriteField melaporkan perubahan lewat properti; cek dirty.
         changed = serialized.hasModifiedProperties;

@@ -238,7 +238,7 @@ public static class WeaponSetup
 
     private static void SetupAmmoHud(WeaponController weapon)
     {
-        foreach (var old in UnityEngine.Object.FindObjectsByType<AmmoHud>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (var old in UnityEngine.Object.FindObjectsByType<AmmoHud>(FindObjectsInactive.Include))
         {
             if (old != null)
                 UnityEngine.Object.DestroyImmediate(old.gameObject);

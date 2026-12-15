@@ -3,8 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// Arwah hantu dari skill karakter Valentine. Muncul di posisi musuh yang mati
-/// oleh player, melayang mengejar musuh terdekat, lalu membunuhnya dengan satu
-/// sentuhan dan menghilang. Boss/mini boss kebal (lihat <see cref="IGhostTarget"/>).
+/// oleh player, melayang mengejar musuh terdekat, lalu memberi damage 2 saat
+/// menyentuhnya dan menghilang. Boss/mini boss kebal (lihat <see cref="IGhostTarget"/>).
 /// Musuh yang dibunuh arwah tidak memunculkan arwah baru (tidak merantai).
 /// </summary>
 public class GhostSpirit : MonoBehaviour
@@ -36,6 +36,7 @@ public class GhostSpirit : MonoBehaviour
     private static readonly Color32 BodyColor = new Color32(226, 246, 255, 225);
     private static readonly Color32 EyeColor = new Color32(38, 34, 52, 255);
 
+    [SerializeField, Min(1)] private int ghostDamage = 2;
     [SerializeField, Min(0.5f)] private float moveSpeed = 7f;
     [SerializeField, Min(0.2f)] private float lifetime = 5f;
     [SerializeField, Min(0.1f)] private float touchDistance = 0.45f;
@@ -131,7 +132,7 @@ public class GhostSpirit : MonoBehaviour
 
         if (distance <= touchDistance)
         {
-            target.TakeGhostHit();
+            target.TakeGhostHit(ghostDamage);
             Destroy(gameObject);
             return;
         }

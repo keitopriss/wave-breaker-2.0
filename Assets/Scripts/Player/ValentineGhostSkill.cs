@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Skill karakter Valentine: setiap musuh yang mati oleh player berubah menjadi
-/// arwah hantu yang mengejar dan membunuh musuh lain dengan satu sentuhan.
+/// arwah hantu yang mengejar musuh lain dan memberi damage 2 per sentuhan.
 /// Komponen ini hanya dipasang ke player kalau Valentine dipilih di menu.
 /// </summary>
 public class ValentineGhostSkill : MonoBehaviour

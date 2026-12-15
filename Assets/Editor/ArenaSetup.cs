@@ -216,7 +216,7 @@ public static class ArenaSetup
         var composite = wallGo.AddComponent<CompositeCollider2D>();
         var body = wallGo.GetComponent<Rigidbody2D>();
         body.bodyType = RigidbodyType2D.Static;
-        wallCollider.usedByComposite = true;
+        wallCollider.compositeOperation = Collider2D.CompositeOperation.Merge;
         composite.geometryType = CompositeCollider2D.GeometryType.Polygons;
         composite.generationType = CompositeCollider2D.GenerationType.Synchronous;
 
@@ -496,8 +496,8 @@ public static class ArenaSetup
                     }
 
                     var wallCollider = walls.GetComponent<TilemapCollider2D>();
-                    if (wallCollider == null || !wallCollider.usedByComposite)
-                        problems.Add("Walls tanpa TilemapCollider2D (usedByComposite).");
+                    if (wallCollider == null || wallCollider.compositeOperation == Collider2D.CompositeOperation.None)
+                        problems.Add("Walls tanpa TilemapCollider2D (compositeOperation).");
 
                     var composite = walls.GetComponent<CompositeCollider2D>();
                     if (composite == null)

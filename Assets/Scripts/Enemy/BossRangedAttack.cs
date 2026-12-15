@@ -22,8 +22,8 @@ public class BossRangedAttack : MonoBehaviour
     {
         boss = owner;
         fireInterval = mini ? 2.6f : 2.1f;
-        projectileSpeed = mini ? 4.5f : 5.2f;
-        projectileDamage = mini ? 8 : 12;
+        projectileSpeed = mini ? 5.2f : 5.2f;
+        projectileDamage = mini ? 10 : 12;
         timer = mini ? 1.6f : 1.2f;
         configured = true;
     }
@@ -54,8 +54,33 @@ public class BossRangedAttack : MonoBehaviour
             return;
         }
 
-        timer = fireInterval;
+        // Rage mini boss: tembakan lebih cepat dan menyebar 5 arah.
+        bool enraged = boss.IsEnraged;
+        timer = fireInterval * (enraged ? 0.7f : 1f);
 
-        EnemyProjectile.Spawn(origin, toPlayer, projectileSpeed, projectileDamage);
+        if (!enraged)
+        {
+            EnemyProjectile.Spawn(origin, toPlayer, projectileSpeed, projectileDamage);
+            return;
+        }
+
+        const int count = 5;
+        const float spread = 24f; // derajat total
+
+        for (int i = 0; i < count; i++)
+        {
+            float t = count == 1 ? 0.5f : i / (float)(count - 1);
+            float angle = Mathf.Lerp(-spread * 0.5f, spread * 0.5f, t);
+            Vector2 direction = Rotate(toPlayer, angle);
+            EnemyProjectile.Spawn(origin, direction, projectileSpeed, projectileDamage);
+        }
+    }
+
+    private static Vector2 Rotate(Vector2 vector, float degrees)
+    {
+        float radians = degrees * Mathf.Deg2Rad;
+        float cos = Mathf.Cos(radians);
+        float sin = Mathf.Sin(radians);
+        return new Vector2(vector.x * cos - vector.y * sin, vector.x * sin + vector.y * cos);
     }
 }

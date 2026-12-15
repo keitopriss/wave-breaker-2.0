@@ -93,9 +93,9 @@ public class HexCaster : MonoBehaviour, IDamageable, IGhostTarget
 
     public Vector2 GhostPosition => (Vector2)transform.position + new Vector2(0f, 0.45f);
 
-    public void TakeGhostHit()
+    public void TakeGhostHit(int damage)
     {
-        TakeHit(9999, true);
+        TakeHit(damage, true);
     }
 
     private void Awake()

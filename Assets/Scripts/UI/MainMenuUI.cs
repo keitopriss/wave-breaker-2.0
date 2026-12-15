@@ -45,13 +45,6 @@ public class MainMenuUI : MonoBehaviour
              "Dipakai untuk potret besar dan ikon Valentine di menu.")]
     [SerializeField] private Sprite valentinePortrait;
 
-    [Header("Model Title Screen")]
-    [Tooltip("Ilustrasi khusus Jake untuk layar MULAI (Resources/Menu/jake_title).")]
-    [SerializeField] private Sprite titleJake;
-
-    [Tooltip("Ilustrasi khusus Valentine untuk layar MULAI (Resources/Menu/valentine_title).")]
-    [SerializeField] private Sprite titleValentine;
-
     private const int PanelWidth = 360;
     private const int PanelHeight = 200;
 
@@ -63,25 +56,19 @@ public class MainMenuUI : MonoBehaviour
     private const int MenuPitch = 24;
 
     // Layar selection
-    private const int InfoTopY = 152;
-    private const int InfoPitch = 11;
+    private const int InfoTopY = 148;
+    private const int InfoPitch = 10;
     private const int CircleCenterY = 74;
-    private const int CircleRadius = 13;
-    private const int CircleRingRadius = 14;
-    private const int CircleFirstX = 34;
-    private const int CirclePitch = 54;
+    private const int CircleRadius = 10;
+    private const int CircleRingRadius = 11;
+    private const int CircleFirstX = 38;
+    private const int CirclePitch = 44;
     private const int NoticeY = 44;
 
-    private const int PortraitCenterX = 268;
-    private const int PortraitCenterY = 106;
-    private const int PortraitHeight = 136;
-    private const int IconHeight = 20;
-
-    // Duo model di layar judul: Jake kiri, Valentine kanan, mengapit judul.
-    private const int TitleJakeCenterX = 46;
-    private const int TitleValentineCenterX = 314;
-    private const int TitleModelCenterY = 90;
-    private const int TitleModelHeight = 100;
+    private const int PortraitCenterX = 276;
+    private const int PortraitCenterY = 104;
+    private const int PortraitHeight = 96;
+    private const int IconHeight = 13;
 
     private const int BarHeight = 30;
     private const int NavButtonWidth = 84;
@@ -105,8 +92,8 @@ public class MainMenuUI : MonoBehaviour
 
     private static readonly string[][] CharacterInfo =
     {
-        new[] { "TANPA SKILL", "HP 100", "GERAK 8 ARAH", "PISTOL BAWAAN" },
-        new[] { "ARWAH PENYERANG", "KILL = ARWAH HANTU", "ARWAH 1 HIT MUSUH", "PISTOL BAWAAN" },
+        new[] { "TANPA SKILL" },
+        new[] { "ARWAH PENYERANG" },
         new string[0]
     };
 
@@ -142,8 +129,7 @@ public class MainMenuUI : MonoBehaviour
     private Texture2D panelTexture;
     private Sprite panelSprite;
     private SpriteRenderer portraitRenderer;
-    private SpriteRenderer titleJakeRenderer;
-    private SpriteRenderer titleValentineRenderer;
+
     private SpriteRenderer[] characterIcons;
     private PixelSurface surface;
 
@@ -240,12 +226,6 @@ public class MainMenuUI : MonoBehaviour
         // Potret karakter memakai sprite asli, digambar di atas panel.
         portraitRenderer = CreateRenderer("CharacterPortrait", sortingOrder + 1, content.transform);
         portraitRenderer.enabled = false;
-
-        // Duo model ilustrasi khusus di layar judul (MULAI).
-        titleJakeRenderer = CreateRenderer("TitleJake", sortingOrder + 1, content.transform);
-        titleJakeRenderer.enabled = false;
-        titleValentineRenderer = CreateRenderer("TitleValentine", sortingOrder + 1, content.transform);
-        titleValentineRenderer.enabled = false;
 
         // Ikon mini tiap karakter di lingkaran pilihan.
         characterIcons = new SpriteRenderer[CharacterNames.Length];
@@ -751,8 +731,6 @@ public class MainMenuUI : MonoBehaviour
         panelRenderer.color = panelColor;
 
         if (portraitRenderer != null) SetRendererAlpha(portraitRenderer, alpha);
-        if (titleJakeRenderer != null) SetRendererAlpha(titleJakeRenderer, alpha);
-        if (titleValentineRenderer != null) SetRendererAlpha(titleValentineRenderer, alpha);
 
         if (characterIcons != null)
         {
@@ -786,14 +764,23 @@ public class MainMenuUI : MonoBehaviour
 
         int bob = Mathf.RoundToInt(Mathf.Sin(clock * 1.7f) * 1.5f);
 
-        PixelFont.DrawCentered(surface, "WAVE", PanelWidth / 2, TitleTopY + bob, PixelPalette.Red, 5, true);
-        PixelFont.DrawCentered(surface, "BREAKER", PanelWidth / 2, TitleBottomY + bob, PixelPalette.Red, 5, true);
+        // Glitch kecil sesekali supaya judul terasa hidup.
+        int glitch = Mathf.Repeat(clock, 6.5f) < 0.09f ? 1 : 0;
+
+        DrawGradientTitle(surface, "WAVE", TitleTopY + bob, glitch);
+        DrawGradientTitle(surface, "BREAKER", TitleBottomY + bob, -glitch);
+
         PixelFont.DrawCentered(surface, "SURVIVAL ARENA", PanelWidth / 2, SubtitleY, DimText, 1, true);
+
+        // Garis pemisah pendek di kiri-kanan subtitle.
+        int subtitleWidth = PixelFont.Measure("SURVIVAL ARENA", 1);
+        int lineY = SubtitleY + 2;
+        int lineGap = 6;
+        surface.Fill(PanelWidth / 2 - subtitleWidth / 2 - lineGap - 22, lineY, 22, 1, DividerColor);
+        surface.Fill(PanelWidth / 2 + subtitleWidth / 2 + lineGap, lineY, 22, 1, DividerColor);
 
         for (int i = 0; i < TitleLabels.Length; i++)
             DrawTitleRow(surface, i);
-
-        DrawCoinLabel(surface);
     }
 
     private void DrawTitleRow(PixelSurface surface, int index)
@@ -814,41 +801,185 @@ public class MainMenuUI : MonoBehaviour
 
         if (selected)
         {
-            // Dua bulan sabit mengapit item, seperti penanda di referensi.
-            DrawCrescent(surface, leftX - 12, y + 5, 7, WithAlpha(PixelPalette.Gold, reveal), 1);
-            DrawCrescent(surface, leftX + width + 12, y + 5, 7, WithAlpha(PixelPalette.Gold, reveal), -1);
+            // Panel gelap berbingkai emas seperti baris terpilih di menu jeda.
+            int panelWidth = width + 52;
+            int panelX = PanelWidth / 2 - panelWidth / 2;
+            int panelY = y - 5;
+
+            surface.Fill(panelX, panelY, panelWidth, 16,
+                WithAlpha(PixelPalette.PanelLight, reveal));
+            surface.Frame(panelX, panelY, panelWidth, 16,
+                WithAlpha(PixelPalette.BorderBright, reveal));
+
+            // Dua bulan sabit di dalam panel.
+            DrawCrescent(surface, panelX + 8, y + 4, 6, WithAlpha(PixelPalette.Gold, reveal), 1);
+            DrawCrescent(surface, panelX + panelWidth - 9, y + 4, 6, WithAlpha(PixelPalette.Gold, reveal), -1);
         }
 
         PixelFont.DrawShadowed(surface, label, leftX, y,
             WithAlpha(selected ? PixelPalette.Gold : MutedRed, reveal), PixelPalette.TextShadow, 2);
     }
 
-    /// <summary>Silhouette pinus + labu di sudut bawah, mengikuti referensi.</summary>
-    private void DrawTitleDecor(PixelSurface surface)
+    /// <summary>
+    /// Judul bergradasi merah-oranye dengan outline gelap dan kilau di tepi
+    /// atas. Glitch menggeser huruf sedikit saat aktif.
+    /// </summary>
+    private void DrawGradientTitle(PixelSurface surface, string text, int y, int glitch)
     {
-        // Pinus kecil di sudut ekstrem, sebagian tertutup model duo.
-        DrawPine(surface, 10, 24, 36);
-        DrawPine(surface, 350, 24, 36);
+        const int scale = 5;
+        int width = PixelFont.Measure(text, scale);
+        int height = PixelFont.MeasureHeight(scale);
 
-        // Bayangan tanah di bawah kaki kedua model supaya tidak melayang.
-        DrawGroundShadow(surface, TitleJakeCenterX, 38, 28);
-        DrawGroundShadow(surface, TitleValentineCenterX, 38, 32);
+        var layer = new PixelSurface(width, height);
+        layer.Clear(PixelPalette.Clear);
+        PixelFont.Draw(layer, text, 0, 0, PixelPalette.White, scale);
 
-        // Labu kecil di dalam, mengapit baris menu bawah (tidak di bawah kaki).
-        bool blink = Mathf.Repeat(clock + 1.3f, 5.4f) < 0.12f;
+        int leftX = PanelWidth / 2 - width / 2 + glitch;
 
-        DrawPumpkin(surface, 104, 12, 10, 8, blink);
-        DrawPumpkin(surface, 256, 12, 10, 8, blink);
+        var outline = new Color32(24, 8, 12, 255);
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (dx == 0 && dy == 0) continue;
+                BlitTitle(surface, layer, leftX + dx, y + dy, outline, false);
+            }
+        }
+
+        BlitTitle(surface, layer, leftX, y, default, true);
     }
 
-    private static void DrawGroundShadow(PixelSurface surface, int cx, int cy, int radiusX)
+    private static void BlitTitle(PixelSurface surface, PixelSurface layer,
+        int ox, int oy, Color32 flat, bool gradient)
     {
-        var shadow = new Color32(16, 12, 26, 255);
+        Color32 bottom = new Color32(146, 22, 28, 255);
+        Color32 top = new Color32(232, 96, 56, 255);
+        Color32 shine = new Color32(255, 172, 112, 255);
 
-        for (int dy = -2; dy <= 2; dy++)
+        for (int ly = 0; ly < layer.Height; ly++)
         {
-            int span = Mathf.RoundToInt(radiusX * (1f - Mathf.Abs(dy) * 0.22f));
-            surface.Fill(cx - span, cy + dy, span * 2 + 1, 1, shadow);
+            float t = layer.Height <= 1 ? 0f : ly / (float)(layer.Height - 1);
+            Color32 color = flat;
+
+            if (gradient)
+            {
+                color = t > 0.5f
+                    ? LerpColor(top, shine, (t - 0.5f) * 2f * 0.55f)
+                    : LerpColor(bottom, top, t * 2f);
+            }
+
+            for (int lx = 0; lx < layer.Width; lx++)
+            {
+                if (layer.Pixels[ly * layer.Width + lx].a == 0) continue;
+                surface.Px(ox + lx, oy + ly, color);
+            }
+        }
+    }
+
+    private static Color32 LerpColor(Color32 a, Color32 b, float t)
+    {
+        t = Mathf.Clamp01(t);
+        return new Color32(
+            (byte)Mathf.RoundToInt(Mathf.Lerp(a.r, b.r, t)),
+            (byte)Mathf.RoundToInt(Mathf.Lerp(a.g, b.g, t)),
+            (byte)Mathf.RoundToInt(Mathf.Lerp(a.b, b.b, t)),
+            (byte)Mathf.RoundToInt(Mathf.Lerp(a.a, b.a, t)));
+    }
+
+    /// <summary>
+    /// Latar title screen: bulan darah di belakang judul, kabut dan abu
+    /// melayang, pinus di sudut, labu berkedip, dan vignette gelap di tepi.
+    /// </summary>
+    private void DrawTitleDecor(PixelSurface surface)
+    {
+        DrawBloodMoon(surface);
+        DrawFog(surface);
+        DrawEmbers(surface);
+
+        DrawPine(surface, 12, 24, 38);
+        DrawPine(surface, 348, 24, 38);
+
+        // Labu berkedip sekali-sekali supaya scene tidak terasa mati.
+        bool blink = Mathf.Repeat(clock + 1.3f, 5.4f) < 0.12f;
+
+        DrawPumpkin(surface, 104, 10, 10, 8, blink);
+        DrawPumpkin(surface, 256, 10, 10, 8, blink);
+
+        DrawVignette(surface);
+    }
+
+    /// <summary>Bulan darah: lingkaran merah bertingkat yang berdenyut pelan.</summary>
+    private void DrawBloodMoon(PixelSurface surface)
+    {
+        int cx = PanelWidth / 2;
+        int cy = 132;
+        int pulse = Mathf.RoundToInt(Mathf.Sin(clock * 0.9f) * 1.5f);
+        int radius = 46 + pulse;
+
+        // Glow luar tipis.
+        DrawDisc(surface, cx, cy, radius + 5, new Color32(70, 14, 18, 60));
+        DrawDisc(surface, cx, cy, radius + 2, new Color32(96, 20, 24, 90));
+
+        // Bulan gelap dengan tepi menyala.
+        DrawDisc(surface, cx, cy, radius, new Color32(52, 14, 20, 255));
+        DrawRing(surface, cx, cy, radius, 2, new Color32(150, 34, 40, 255));
+        DrawRing(surface, cx, cy, radius + 1, 1, new Color32(200, 56, 60, 200));
+
+        // Kawah samar.
+        DrawDisc(surface, cx - 16, cy + 10, 7, new Color32(44, 11, 16, 255));
+        DrawDisc(surface, cx + 14, cy - 12, 5, new Color32(44, 11, 16, 255));
+        DrawDisc(surface, cx + 4, cy + 22, 4, new Color32(44, 11, 16, 255));
+    }
+
+    /// <summary>Kabut horizontal tipis di bagian bawah layar.</summary>
+    private void DrawFog(PixelSurface surface)
+    {
+        for (int band = 0; band < 4; band++)
+        {
+            int y = 6 + band * 7;
+            float drift = Mathf.Sin(clock * 0.35f + band * 1.7f) * 6f;
+            int offset = Mathf.RoundToInt(drift);
+            byte alpha = (byte)(26 - band * 4);
+
+            surface.Fill(offset, y, PanelWidth, 3, new Color32(150, 140, 170, alpha));
+        }
+    }
+
+    /// <summary>Partikel abu merah yang melayang naik perlahan.</summary>
+    private void DrawEmbers(PixelSurface surface)
+    {
+        const int count = 16;
+
+        for (int i = 0; i < count; i++)
+        {
+            float speed = 5f + (i % 5) * 2.5f;
+            float y = Mathf.Repeat(16f + i * 11f + clock * speed, 170f);
+            float x = 18f + Mathf.Repeat(i * 47f + Mathf.Sin(clock * 0.6f + i) * 9f, 324f);
+
+            float fade = Mathf.Clamp01(1f - y / 170f);
+            byte alpha = (byte)Mathf.RoundToInt(50 + 120 * fade);
+
+            surface.Px((int)x, (int)y, new Color32(224, 96, 64, alpha));
+
+            if (i % 4 == 0 && fade > 0.5f)
+                surface.Px((int)x + 1, (int)y, new Color32(180, 60, 48, (byte)(alpha / 2)));
+        }
+    }
+
+    /// <summary>Vignette: tepi layar dibuat makin gelap.</summary>
+    private void DrawVignette(PixelSurface surface)
+    {
+        var shade = new Color32(8, 6, 12, 255);
+
+        for (int i = 0; i < 8; i++)
+        {
+            byte alpha = (byte)(8 + i * 6);
+            var color = new Color32(shade.r, shade.g, shade.b, alpha);
+
+            surface.Fill(0, i, PanelWidth, 1, color);
+            surface.Fill(0, PanelHeight - 1 - i, PanelWidth, 1, color);
+            surface.Fill(i, 0, 1, PanelHeight, color);
+            surface.Fill(PanelWidth - 1 - i, 0, 1, PanelHeight, color);
         }
     }
 
@@ -961,10 +1092,18 @@ public class MainMenuUI : MonoBehaviour
         bool isUnlocked = unlocked[selected];
         int price = prices[selected];
 
+        // Latar berkabut + vignette, konsisten dengan title screen.
+        DrawFog(surface);
+        DrawVignette(surface);
+
         PixelFont.DrawShadowed(surface, characters ? "PILIH KARAKTER" : "PILIH SENJATA",
             NavButtonMargin, 186, PixelPalette.Text, PixelPalette.TextShadow, 2);
+        surface.Fill(NavButtonMargin, 181, PanelWidth - NavButtonMargin * 2, 1, DividerColor);
         DrawCoinLabel(surface);
 
+        // Nama dengan bayangan berlapis supaya lebih menonjol.
+        PixelFont.DrawShadowed(surface, names[selected], NavButtonMargin + 1, 167,
+            new Color32(90, 18, 20, 255), PixelPalette.TextShadow, 2);
         PixelFont.DrawShadowed(surface, names[selected], NavButtonMargin, 168,
             isUnlocked ? PixelPalette.Gold : DimText, PixelPalette.TextShadow, 2);
 
@@ -1014,25 +1153,44 @@ public class MainMenuUI : MonoBehaviour
                 InfoTopY - i * InfoPitch, color, PixelPalette.TextShadow, 1);
         }
 
-        // Harga selalu terlihat supaya pemain tahu apa yang bisa dibeli.
-        int priceY = InfoTopY - info.Length * InfoPitch - 2;
+        // Badge harga dengan ikon koin, selalu terlihat supaya pemain tahu
+        // apa yang bisa dibeli.
+        int badgeY = InfoTopY - info.Length * InfoPitch - 5;
 
-        if (price > 0)
+        if (price > 0 && !unlocked)
         {
-            string label = unlocked ? "SUDAH DIBUKA" : "HARGA " + price;
-            PixelFont.DrawShadowed(surface, label, NavButtonMargin, priceY,
-                PixelPalette.Gold, PixelPalette.TextShadow, 1);
+            DrawPriceBadge(surface, "HARGA " + price, badgeY, PixelPalette.Gold);
         }
         else if (unlocked)
         {
-            PixelFont.DrawShadowed(surface, "GRATIS", NavButtonMargin, priceY,
-                PixelPalette.Gold, PixelPalette.TextShadow, 1);
+            DrawPriceBadge(surface, price > 0 ? "TERBUKA" : "GRATIS", badgeY, PixelPalette.Gold);
         }
         else
         {
-            PixelFont.DrawShadowed(surface, ComingSoon, NavButtonMargin, priceY,
-                DimText, PixelPalette.TextShadow, 1);
+            DrawPriceBadge(surface, ComingSoon, badgeY, DimText);
         }
+    }
+
+    /// <summary>Badge kecil berisi ikon koin + label harga/status.</summary>
+    private static void DrawPriceBadge(PixelSurface surface, string label, int y, Color32 color)
+    {
+        int textWidth = PixelFont.Measure(label, 1);
+        int width = textWidth + 14;
+        int x = NavButtonMargin;
+
+        surface.Fill(x, y - 2, width, 9, new Color32(22, 18, 16, 200));
+        surface.Frame(x, y - 2, width, 9, new Color32(90, 72, 50, 220));
+
+        DrawCoinIcon(surface, x + 4, y + 2);
+        PixelFont.DrawShadowed(surface, label, x + 9, y,
+            color, PixelPalette.TextShadow, 1);
+    }
+
+    /// <summary>Ikon koin emas kecil (5x5).</summary>
+    private static void DrawCoinIcon(PixelSurface surface, int cx, int cy)
+    {
+        DrawDisc(surface, cx, cy, 2, PixelPalette.Gold);
+        surface.Px(cx, cy, new Color32(180, 130, 40, 255));
     }
 
     private void DrawCircleCard(PixelSurface surface, int index, bool selected,
@@ -1040,6 +1198,13 @@ public class MainMenuUI : MonoBehaviour
     {
         int cx = CircleX(index);
         int cy = CircleCenterY;
+
+        if (selected)
+        {
+            // Glow lembut di belakang lingkaran terpilih.
+            DrawDisc(surface, cx, cy, CircleRingRadius + 3, new Color32(120, 80, 30, 70));
+            DrawDisc(surface, cx, cy, CircleRingRadius + 2, new Color32(160, 110, 40, 60));
+        }
 
         DrawDisc(surface, cx, cy, CircleRadius - 1, selected ? CardBackSelected : CardBack);
         DrawRing(surface, cx, cy, CircleRingRadius, 1, selected ? PixelPalette.Gold : DimBorder);
@@ -1066,6 +1231,19 @@ public class MainMenuUI : MonoBehaviour
         // Ikon Jake/Valentine digambar oleh SpriteRenderer asli.
         if (characters && (jakePortrait != null || valentinePortrait != null)) return;
 
+        // Skala ikon mengikuti radius lingkaran supaya tidak terpotong
+        // setelah ukuran menu dikompakkan.
+        float scale = Mathf.Clamp((CircleRadius - 1) / 11f, 0.5f, 1f);
+
+        void Block(int x, int y, int w, int h, Color32 color)
+        {
+            int sx = cx + Mathf.RoundToInt(x * scale);
+            int sy = cy + Mathf.RoundToInt(y * scale);
+            int sw = Mathf.Max(1, Mathf.RoundToInt(w * scale));
+            int sh = Mathf.Max(1, Mathf.RoundToInt(h * scale));
+            surface.Fill(sx, sy, sw, sh, color);
+        }
+
         if (characters)
         {
             Color32 skin = new Color32(238, 201, 164, 255);
@@ -1078,52 +1256,58 @@ public class MainMenuUI : MonoBehaviour
             Color32 hair = new Color32(112, 72, 46, 255);
             Color32 dark = new Color32(44, 34, 30, 255);
 
-            surface.Fill(cx - 5, cy - 13, 4, 6, pants);
-            surface.Fill(cx + 2, cy - 13, 4, 6, pants);
+            Block(-5, -13, 4, 6, pants);
+            Block(2, -13, 4, 6, pants);
 
-            surface.Fill(cx - 6, cy - 8, 13, 9, tunic);
-            surface.Fill(cx - 1, cy - 6, 2, 7, skin);
+            Block(-6, -8, 13, 9, tunic);
+            Block(-1, -6, 2, 7, skin);
 
-            surface.Fill(cx - 4, cy + 1, 9, 7, skin);
-            surface.Fill(cx - 5, cy + 6, 11, 3, hair);
-            surface.Fill(cx - 5, cy + 3, 2, 4, hair);
-            surface.Fill(cx + 4, cy + 3, 2, 4, hair);
+            Block(-4, 1, 9, 7, skin);
+            Block(-5, 6, 11, 3, hair);
+            Block(-5, 3, 2, 4, hair);
+            Block(4, 3, 2, 4, hair);
 
-            surface.Px(cx - 2, cy + 4, dark);
-            surface.Px(cx + 1, cy + 4, dark);
+            Block(-2, 4, 1, 1, dark);
+            Block(1, 4, 1, 1, dark);
 
             return;
         }
 
-        Color32 metal = new Color32(156, 166, 178, 255);
-        Color32 metalDark = new Color32(86, 92, 104, 255);
-        Color32 wood = new Color32(140, 92, 50, 255);
+        // Warna lebih terang supaya bentuk senjata tetap terbaca walau
+        // lingkaran tidak dipilih.
+        Color32 metal = new Color32(190, 200, 214, 255);
+        Color32 metalDark = new Color32(110, 118, 132, 255);
+        Color32 wood = new Color32(168, 112, 60, 255);
+        Color32 woodDark = new Color32(120, 76, 38, 255);
 
         switch (variant)
         {
             case 1: // Shotgun: double barrel.
-                surface.Fill(cx - 10, cy + 2, 21, 3, metal);
-                surface.Fill(cx - 10, cy + 5, 21, 2, metal);
-                surface.Fill(cx - 10, cy + 7, 21, 1, metalDark);
-                surface.Fill(cx - 2, cy - 6, 6, 9, wood);
-                surface.Fill(cx + 8, cy + 8, 3, 2, PixelPalette.Gold);
+                Block(-7, 2, 16, 3, metal);
+                Block(-7, 5, 16, 2, metal);
+                Block(-7, 7, 16, 1, metalDark);
+                Block(-2, -5, 5, 8, wood);
+                Block(-2, -5, 2, 8, woodDark);
+                Block(7, 8, 2, 2, PixelPalette.Gold);
                 break;
 
             case 2: // Rifle: laras panjang + scope.
-                surface.Fill(cx - 11, cy + 2, 23, 3, metal);
-                surface.Fill(cx - 11, cy + 5, 23, 1, metalDark);
-                surface.Fill(cx - 4, cy + 6, 7, 2, metalDark);
-                surface.Fill(cx - 2, cy + 8, 3, 2, PixelPalette.CyanDark);
-                surface.Fill(cx - 7, cy - 5, 5, 7, wood);
-                surface.Fill(cx + 9, cy + 6, 3, 2, PixelPalette.Gold);
+                Block(-8, 2, 18, 3, metal);
+                Block(-8, 5, 18, 1, metalDark);
+                Block(-3, 6, 6, 2, metalDark);
+                Block(-2, 8, 3, 1, PixelPalette.Cyan);
+                Block(-6, -4, 4, 6, wood);
+                Block(-6, -4, 1, 6, woodDark);
+                Block(8, 6, 2, 2, PixelPalette.Gold);
                 break;
 
             default: // Pistol.
-                surface.Fill(cx - 9, cy + 1, 17, 4, metal);
-                surface.Fill(cx - 9, cy + 4, 17, 1, metalDark);
-                surface.Fill(cx - 3, cy - 6, 5, 8, wood);
-                surface.Fill(cx + 1, cy - 2, 5, 2, metalDark);
-                surface.Fill(cx + 6, cy + 5, 2, 2, PixelPalette.Gold);
+                Block(-6, 1, 13, 4, metal);
+                Block(-6, 4, 13, 1, metalDark);
+                Block(-2, -5, 4, 7, wood);
+                Block(-2, -5, 1, 7, woodDark);
+                Block(1, -2, 4, 2, metalDark);
+                Block(5, 5, 2, 2, PixelPalette.Gold);
                 break;
         }
     }
@@ -1158,8 +1342,10 @@ public class MainMenuUI : MonoBehaviour
             y += Mathf.RoundToInt(Mathf.Sin(t * Mathf.PI) * 1.5f);
         }
 
-        PixelFont.DrawShadowed(surface, text,
-            PanelWidth - NavButtonMargin - width, y,
+        int textX = PanelWidth - NavButtonMargin - width;
+        DrawCoinIcon(surface, textX - 7, y + 4);
+
+        PixelFont.DrawShadowed(surface, text, textX, y,
             color, PixelPalette.TextShadow, 2);
     }
 
@@ -1283,8 +1469,6 @@ public class MainMenuUI : MonoBehaviour
             }
         }
 
-        UpdateTitleModels();
-
         if (characterIcons == null) return;
 
         for (int i = 0; i < characterIcons.Length; i++)
@@ -1303,82 +1487,6 @@ public class MainMenuUI : MonoBehaviour
         }
 
         if (!selectionScreen && portraitRenderer != null) portraitRenderer.enabled = false;
-    }
-
-    /// <summary>
-    /// Duo model ilustrasi khusus di layar judul: Jake di kiri dan
-    /// Valentine di kanan, mengapit judul. Hanya tampil di MenuScreen.Title.
-    /// </summary>
-    private bool titleSpritesTried;
-
-    /// <summary>
-    /// Fallback runtime: muat ilustrasi title dari Resources/Menu kalau
-    /// referensi scene kosong (mis. scene belum termuat ulang di Editor
-    /// setelah field ditambah). Tanpa ini duo title bisa diam-diam hilang.
-    /// </summary>
-    private void ResolveTitleSprites()
-    {
-        if (titleSpritesTried) return;
-        titleSpritesTried = true;
-
-        if (titleJake != null && titleValentine != null) return;
-
-        Sprite[] menuSprites = Resources.LoadAll<Sprite>("Menu");
-        for (int i = 0; i < menuSprites.Length; i++)
-        {
-            Sprite sprite = menuSprites[i];
-            if (sprite == null) continue;
-
-            if (titleJake == null && sprite.name.Contains("jake_title"))
-                titleJake = sprite;
-            else if (titleValentine == null && sprite.name.Contains("valentine_title"))
-                titleValentine = sprite;
-        }
-
-        // Terakhir: pakai potret biasa supaya tetap ada model di title.
-        if (titleJake == null) titleJake = jakePortrait;
-        if (titleValentine == null) titleValentine = valentinePortrait;
-
-        if (titleJake == null || titleValentine == null)
-        {
-            Debug.LogWarning("[MainMenuUI] Sprite title tidak ditemukan di Resources/Menu. " +
-                "Pastikan jake_title.png & valentine_title.png ter-import sebagai Sprite.");
-        }
-    }
-
-    private void UpdateTitleModels()
-    {
-        ResolveTitleSprites();
-
-        bool show = screen == MenuScreen.Title;
-
-        if (titleJakeRenderer != null)
-        {
-            if (!show || titleJake == null)
-            {
-                titleJakeRenderer.enabled = false;
-            }
-            else
-            {
-                int bob = Mathf.RoundToInt(Mathf.Sin(clock * 2.0f) * 1.2f);
-                PlaceSprite(titleJakeRenderer, titleJake, sortingOrder + 1,
-                    TitleJakeCenterX, TitleModelCenterY + bob, TitleModelHeight);
-            }
-        }
-
-        if (titleValentineRenderer != null)
-        {
-            if (!show || titleValentine == null)
-            {
-                titleValentineRenderer.enabled = false;
-            }
-            else
-            {
-                int bob = Mathf.RoundToInt(Mathf.Sin(clock * 2.0f + 1.3f) * 1.2f);
-                PlaceSprite(titleValentineRenderer, titleValentine, sortingOrder + 1,
-                    TitleValentineCenterX, TitleModelCenterY + bob, TitleModelHeight);
-            }
-        }
     }
 
     /// <summary>

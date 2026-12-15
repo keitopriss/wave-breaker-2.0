@@ -36,9 +36,17 @@ public class EnemySpawner : MonoBehaviour
     [SerializeField, Min(1)] private int lemgoMaxAliveEarly = 1;
     [SerializeField, Min(1)] private int lemgoMaxAliveLate = 2;
 
+    [Header("Ghost (Penyergap Fase 4)")]
+    [SerializeField, Min(1)] private int ghostStartPhase = 4;
+    [SerializeField, Min(0f)] private float ghostPhaseDelay = 10f;
+    [SerializeField, Min(0.1f)] private float ghostRespawnInterval = 18f;
+    [SerializeField, Min(1)] private int ghostMaxAliveEarly = 1;
+    [SerializeField, Min(1)] private int ghostMaxAliveLate = 2;
+
     private readonly List<GraveCrawler> alive = new List<GraveCrawler>();
     private readonly List<HexCaster> hexAlive = new List<HexCaster>();
     private readonly List<Lemgo> lemgoAlive = new List<Lemgo>();
+    private readonly List<Ghost> ghostAlive = new List<Ghost>();
 
     private ArenaManager arena;
     private PlayerHealth player;
@@ -50,6 +58,8 @@ public class EnemySpawner : MonoBehaviour
     private float respawnReadyTime;
     private float lemgoReadyTime;
     private float lemgoNextTime;
+    private float ghostReadyTime;
+    private float ghostNextTime;
 
     private int Phase
     {
@@ -72,7 +82,7 @@ public class EnemySpawner : MonoBehaviour
         }
     }
 
-    private int AliveCount => alive.Count + hexAlive.Count + lemgoAlive.Count;
+    private int AliveCount => alive.Count + hexAlive.Count + lemgoAlive.Count + ghostAlive.Count;
 
     private void Start()
     {
@@ -109,6 +119,13 @@ public class EnemySpawner : MonoBehaviour
         {
             lemgoReadyTime = Time.time + Mathf.Max(0f, lemgoPhaseDelay);
             lemgoNextTime = lemgoReadyTime;
+        }
+
+        // Ghost juga datang terlambat di fase 4+, dengan delay sendiri.
+        if (phase >= ghostStartPhase)
+        {
+            ghostReadyTime = Time.time + Mathf.Max(0f, ghostPhaseDelay);
+            ghostNextTime = ghostReadyTime;
         }
     }
 
@@ -158,6 +175,13 @@ public class EnemySpawner : MonoBehaviour
             return;
         }
 
+        if (ShouldSpawnGhost())
+        {
+            ghostAlive.Add(Ghost.Spawn(position));
+            ghostNextTime = Time.time + Mathf.Max(0.1f, ghostRespawnInterval);
+            return;
+        }
+
         if (ShouldSpawnHex())
         {
             hexAlive.Add(HexCaster.Spawn(position));
@@ -199,6 +223,25 @@ public class EnemySpawner : MonoBehaviour
         return true;
     }
 
+    /// <summary>Ghost mulai fase 4, setelah delay fase dan jeda antar kemunculan.</summary>
+    private bool ShouldSpawnGhost()
+    {
+        int phase = Phase;
+        if (phase < ghostStartPhase) return false;
+        if (Time.time < ghostReadyTime || Time.time < ghostNextTime) return false;
+        if (ghostAlive.Count >= GhostMaxAlive) return false;
+        return true;
+    }
+
+    private int GhostMaxAlive
+    {
+        get
+        {
+            int phase = Phase;
+            return phase < ghostStartPhase + 2 ? ghostMaxAliveEarly : ghostMaxAliveLate;
+        }
+    }
+
     private int LemgoMaxAlive
     {
         get
@@ -234,6 +277,11 @@ public class EnemySpawner : MonoBehaviour
         for (int i = lemgoAlive.Count - 1; i >= 0; i--)
         {
             if (lemgoAlive[i] == null) lemgoAlive.RemoveAt(i);
+        }
+
+        for (int i = ghostAlive.Count - 1; i >= 0; i--)
+        {
+            if (ghostAlive[i] == null) ghostAlive.RemoveAt(i);
         }
     }
 

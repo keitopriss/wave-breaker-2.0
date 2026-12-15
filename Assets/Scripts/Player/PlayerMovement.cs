@@ -36,6 +36,11 @@ public class PlayerMovement : MonoBehaviour
     private float dashTimeLeft;
     private float dashCooldownLeft;
 
+    // Terpental saat kena serangan musuh: input ditahan sebentar.
+    private Vector2 knockbackVelocity;
+    private float knockbackTimeLeft;
+    private float knockbackDuration;
+
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
@@ -94,8 +99,33 @@ public class PlayerMovement : MonoBehaviour
         moveSpeed = Mathf.Clamp(moveSpeed * Mathf.Clamp(factor, 0.2f, 2f), 1f, 15f);
     }
 
+    /// <summary>
+    /// Dorong player menjauh (mis. diseruduk Lemgo). Gerakan input ditahan
+    /// sesaat, lalu kecepatan terpental memudar sampai kontrol kembali.
+    /// </summary>
+    public void ApplyKnockback(Vector2 direction, float force, float duration)
+    {
+        if (direction.sqrMagnitude < 0.0001f) direction = Vector2.up;
+        direction.Normalize();
+
+        knockbackVelocity = direction * Mathf.Max(0f, force);
+        knockbackDuration = Mathf.Max(0.05f, duration);
+        knockbackTimeLeft = knockbackDuration;
+        isDashing = false;
+    }
+
     private void FixedUpdate()
     {
+        if (knockbackTimeLeft > 0f)
+        {
+            knockbackTimeLeft = Mathf.Max(0f, knockbackTimeLeft - Time.fixedDeltaTime);
+
+            // Kecepatan terpental memudar linear sampai habis.
+            float t = knockbackDuration > 0f ? knockbackTimeLeft / knockbackDuration : 0f;
+            rb.linearVelocity = knockbackVelocity * t;
+            return;
+        }
+
         if (isDashing)
         {
             rb.linearVelocity = facing * dashSpeed;

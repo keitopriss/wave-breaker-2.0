@@ -66,6 +66,7 @@ public class GraveCrawler : MonoBehaviour, IDamageable, IGhostTarget
     // Mode boss (dikonfigurasi setelah Awake lewat ConfigureBoss).
     private bool bossMode;
     private bool miniBoss;
+    private bool rageApplied;
     private float bodyScale = 1f;
     private float bodyBaseY = BodyLocalY;
     private float probeRadius = ProbeRadius;
@@ -122,16 +123,36 @@ public class GraveCrawler : MonoBehaviour, IDamageable, IGhostTarget
 
     public Vector2 GhostPosition => (Vector2)transform.position + new Vector2(0f, 0.35f * bodyScale);
 
-    public void TakeGhostHit()
+    public void TakeGhostHit(int damage)
     {
-        // Jaga-jaga: boss tidak boleh mati satu hit walau sempat jadi target.
+        // Jaga-jaga: boss tidak boleh diserang arwah walau sempat jadi target.
         if (bossMode) return;
-        TakeHit(9999, true);
+        TakeHit(damage, true);
     }
 
     public bool IsMiniBoss => miniBoss;
 
+    /// <summary>Mini boss sedang mengamuk (HP di bawah 40%).</summary>
+    public bool IsEnraged => rageApplied;
+
     public bool IsDead => state == State.Dead;
+
+    /// <summary>
+    /// Aktifkan rage sekali saat HP mini boss turun ke 40%: lebih cepat,
+    /// cooldown lebih pendek, dan warna tubuh makin merah.
+    /// </summary>
+    private void CheckRage()
+    {
+        if (!bossMode || !miniBoss || rageApplied) return;
+        if (health > maxHealth * 0.4f) return;
+
+        rageApplied = true;
+        moveSpeed *= 1.75f;
+        attackCooldown *= 0.75f;
+
+        if (bodyRenderer != null)
+            bodyRenderer.color = new Color(1f, 0.32f, 0.3f, 1f);
+    }
 
     public int CurrentHealth => health;
 
@@ -148,18 +169,19 @@ public class GraveCrawler : MonoBehaviour, IDamageable, IGhostTarget
         bossMode = true;
         miniBoss = mini;
 
-        maxHealth = mini ? 40 : 100;
+        maxHealth = mini ? 70 : 100;
         health = maxHealth;
         moveSpeed = mini ? 1.9f : 1.7f;
-        attackDamage = mini ? 15f : 20f;
-        attackRange = mini ? 1.3f : 1.5f;
+        attackDamage = mini ? 18f : 20f;
+        attackRange = mini ? 1.5f : 1.5f;
         windupTime = 0.45f;
-        attackCooldown = mini ? 1.7f : 1.5f;
+        attackCooldown = mini ? 1.4f : 1.5f;
         hitStunTime = 0.04f;
-        coinsPerKill = mini ? 25 : 60;
+        coinsPerKill = mini ? 35 : 60;
         coinScatter = mini ? 0.9f : 1.3f;
+        rageApplied = false;
 
-        bodyScale = mini ? 1.3f : 1.55f;
+        bodyScale = mini ? 1.4f : 1.55f;
         bodyBaseY = BodyLocalY * bodyScale;
         probeRadius = ProbeRadius * bodyScale;
 
@@ -633,6 +655,7 @@ public class GraveCrawler : MonoBehaviour, IDamageable, IGhostTarget
 
         lastHitFromGhost = fromGhost;
         health -= Mathf.Max(1, damage);
+        CheckRage();
 
         if (health <= 0)
         {

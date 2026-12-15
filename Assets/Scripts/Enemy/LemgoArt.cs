@@ -11,6 +11,10 @@ public static class LemgoArt
     public const int Height = 22;
     public const int ShadowWidth = 18;
     public const int ShadowHeight = 6;
+    public const int WarningWidth = 12;
+    public const int WarningHeight = 8;
+    public const int WarningRingWidth = 19;
+    public const int WarningRingHeight = 9;
     public const float PixelsPerUnit = 14f;
 
     private static Sprite walkA;
@@ -19,6 +23,8 @@ public static class LemgoArt
     private static Sprite flash;
     private static Sprite shadow;
     private static Sprite slam;
+    private static Sprite warning;
+    private static Sprite warningRing;
 
     public static Sprite WalkA { get { Ensure(); return walkA; } }
     public static Sprite WalkB { get { Ensure(); return walkB; } }
@@ -26,11 +32,13 @@ public static class LemgoArt
     public static Sprite Flash { get { Ensure(); return flash; } }
     public static Sprite Shadow { get { Ensure(); return shadow; } }
     public static Sprite Slam { get { Ensure(); return slam; } }
+    public static Sprite Warning { get { Ensure(); return warning; } }
+    public static Sprite WarningRing { get { Ensure(); return warningRing; } }
 
     /// <summary>Dipanggil bootstrap/di sesi Play berikutnya (domain reload mati).</summary>
     public static void ResetSprites()
     {
-        walkA = walkB = attack = flash = shadow = slam = null;
+        walkA = walkB = attack = flash = shadow = slam = warning = warningRing = null;
     }
 
     private static void Ensure()
@@ -38,7 +46,8 @@ public static class LemgoArt
         // Saat Play Mode Options mematikan Domain Reload, sprite runtime bisa
         // menjadi "null palsu" di sesi berikutnya; build ulang kalau perlu.
         if (walkA != null && walkB != null && attack != null &&
-            flash != null && shadow != null && slam != null) return;
+            flash != null && shadow != null && slam != null && warning != null &&
+            warningRing != null) return;
 
         walkA = BuildCreature(WalkAMask, "Lemgo_WalkA", false);
         walkB = BuildCreature(WalkBMask, "Lemgo_WalkB", false);
@@ -46,6 +55,8 @@ public static class LemgoArt
         flash = BuildCreature(WalkAMask, "Lemgo_Flash", true);
         shadow = BuildSolid(ShadowMask, new Color32(0, 0, 0, 110), "Lemgo_Shadow");
         slam = BuildSolid(SlamMask, new Color32(255, 240, 210, 235), "Lemgo_Slam");
+        warning = BuildSolid(WarningMask, new Color32(255, 255, 255, 255), "Lemgo_Warning");
+        warningRing = BuildSolid(WarningRingMask, new Color32(255, 255, 255, 255), "Lemgo_WarningRing");
     }
 
     private static Sprite BuildCreature(string[] mask, string name, bool solidWhite)
@@ -212,5 +223,30 @@ public static class LemgoArt
         "..b......B......",
         ".b......B.......",
         "b......b........",
+    };
+
+    private static readonly string[] WarningMask =
+    {
+        "............",
+        "rr..rr..r...",
+        "rr..rr..rr..",
+        "rr..rr..rrr.",
+        "rr..rr..rrr.",
+        "rr..rr..rr..",
+        "rr..rr..r...",
+        "............",
+    };
+
+    private static readonly string[] WarningRingMask =
+    {
+        "........rrr........",
+        "...rrrrrrrrrrrrr...",
+        "..rrrr.......rrrr..",
+        ".rrr...........rrr.",
+        "rrrr...........rrrr",
+        ".rrr...........rrr.",
+        "..rrrr.......rrrr..",
+        "...rrrrrrrrrrrrr...",
+        "........rrr........",
     };
 }

@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
 
 /// <summary>
@@ -16,19 +16,35 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
     {
         Chase,
         Windup,
+        Charge,
+        Slam,
+        Recover,
         Dead
     }
 
     [Header("Statistik")]
-    [SerializeField, Min(1)] private int maxHealth = 24;
+    [SerializeField, Min(1)] private int maxHealth = 45;
     [SerializeField, Min(0f)] private float moveSpeed = 1.4f;
 
-    [Header("Serangan Hantaman")]
-    [SerializeField, Min(0.1f)] private float attackRange = 1.6f;
+    [Header("Serudukan (Charge)")]
+    [SerializeField, Min(0.5f)] private float attackRange = 5.5f;
     [SerializeField, Min(0f)] private float attackDamage = 5f;
-    [SerializeField, Min(0.01f)] private float windupTime = 0.8f;
-    [SerializeField, Min(0.05f)] private float attackCooldown = 2.8f;
+    [SerializeField, Min(0.01f)] private float windupTime = 1f;
+    [SerializeField, Min(0.05f)] private float chargeSpeed = 8.5f;
+    [SerializeField, Min(0.05f)] private float chargeMaxDistance = 4.5f;
+    [SerializeField, Min(0.05f)] private float chargeMaxTime = 0.7f;
+    [SerializeField, Min(0.05f)] private float recoverTime = 10f;
+    [SerializeField, Min(0f)] private float knockbackForce = 6f;
+    [SerializeField, Min(0.05f)] private float knockbackDuration = 0.22f;
     [SerializeField, Min(0f)] private float hitStunTime = 0.02f;
+
+    [Header("Hentak Bumi (serangan ke-2)")]
+    [SerializeField, Min(0.5f)] private float slamTriggerRange = 1.8f;
+    [SerializeField, Min(0.5f)] private float chargeMinRange = 3f;
+    [SerializeField, Min(0.5f)] private float slamRadius = 2.8f;
+    [SerializeField, Min(1)] private int slamRepeatCount = 2;
+    // Sedikit di atas i-frame player (0,6 detik) supaya hentakan kedua ikut kena.
+    [SerializeField, Min(0.05f)] private float slamRepeatDelay = 0.65f;
 
     [Header("Drop")]
     [SerializeField, Min(0)] private int coinsPerKill = 20;
@@ -50,8 +66,10 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
 
     private State state = State.Chase;
     private int health;
-    private float attackTimer;
     private float windupTimer;
+    private float chargeTimer;
+    private float chargeTravelled;
+    private float recoverTimer;
     private float stunTimer;
     private float flashTimer;
     private float animTimer;
@@ -59,6 +77,17 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
     private bool facingRight = true;
     private bool collisionIgnored;
     private bool lastHitFromGhost;
+    private bool chargeHitPlayer;
+    private Vector2 chargeDirection = Vector2.right;
+    private Vector3 lastChargePosition;
+    private int stuckFrames;
+    private int slamBurstsLeft;
+    private float slamTimer;
+
+    // Radius deteksi serudukan: badan Lemgo besar, jadi sedikit lebih lebar
+    // dari jarak kaki ke kaki saja.
+    private const float ChargeHitRadius = 1.1f;
+    private const float RecoverMoveFactor = 0.6f;
 
     private readonly RaycastHit2D[] probeHits = new RaycastHit2D[8];
     private ContactFilter2D probeFilter;
@@ -69,6 +98,7 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
     private SpriteRenderer bodyRenderer;
     private SpriteRenderer shadowRenderer;
     private SpriteRenderer slamRenderer;
+    private SpriteRenderer warnRenderer;
     private Coroutine slamRoutine;
     private PlayerHealth playerHealth;
     private Transform playerTransform;
@@ -90,9 +120,9 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
 
     public Vector2 GhostPosition => (Vector2)transform.position + new Vector2(0f, 0.6f);
 
-    public void TakeGhostHit()
+    public void TakeGhostHit(int damage)
     {
-        TakeHit(9999, true);
+        TakeHit(damage, true);
     }
 
     public bool IsDead => state == State.Dead;
@@ -161,6 +191,15 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
         slamRenderer.sprite = LemgoArt.Slam;
         slamRenderer.sortingOrder = sortingOrder + 1;
         slamRenderer.enabled = false;
+
+        // Penanda merah jalur serudukan (tampil saat ancang-ancang).
+        var warnGo = new GameObject("ChargeWarning");
+        warnGo.transform.SetParent(transform, false);
+        warnRenderer = warnGo.AddComponent<SpriteRenderer>();
+        warnRenderer.sprite = LemgoArt.Warning;
+        warnRenderer.sortingOrder = sortingOrder - 2;
+        warnRenderer.color = new Color(1f, 1f, 1f, 0f);
+        warnRenderer.enabled = false;
     }
 
     private bool PlayerAlive => playerHealth != null && !playerHealth.IsDead;
@@ -173,31 +212,106 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
 
         if (flashTimer > 0f) flashTimer = Mathf.Max(0f, flashTimer - Time.deltaTime);
         if (stunTimer > 0f) stunTimer = Mathf.Max(0f, stunTimer - Time.deltaTime);
-        if (attackTimer > 0f) attackTimer = Mathf.Max(0f, attackTimer - Time.deltaTime);
 
         if (!PlayerAlive)
         {
             state = State.Chase;
+            HideWarning();
             UpdateVisuals(false);
             return;
         }
 
         Vector2 toPlayer = GetPlayerPoint() - (Vector2)transform.position;
-        if (Mathf.Abs(toPlayer.x) > 0.04f) facingRight = toPlayer.x > 0f;
+        if (state != State.Charge && Mathf.Abs(toPlayer.x) > 0.04f) facingRight = toPlayer.x > 0f;
 
         float distance = toPlayer.magnitude;
 
-        if (state == State.Windup)
+        switch (state)
         {
-            windupTimer -= Time.deltaTime;
-            if (windupTimer <= 0f) Strike();
-        }
-        else if (attackTimer <= 0f && stunTimer <= 0f && distance <= attackRange)
-        {
-            BeginWindup();
+            case State.Windup:
+                windupTimer -= Time.deltaTime;
+                UpdateWarning(toPlayer, 1f - Mathf.Clamp01(windupTimer / Mathf.Max(0.01f, windupTime)));
+                if (windupTimer <= 0f) BeginCharge(toPlayer);
+                break;
+
+            case State.Charge:
+                chargeTimer -= Time.deltaTime;
+                chargeTravelled += body.linearVelocity.magnitude * Time.deltaTime;
+
+                // Deteksi kena kontinu: jarak titik player ke segmen pergerakan
+                // frame sebelumnya -> sekarang, supaya serudukan cepat tidak
+                // melewati player di antara dua frame.
+                if (!chargeHitPlayer && SegmentDistanceToPlayer(lastChargePosition, transform.position) <= ChargeHitRadius)
+                    HitPlayerDuringCharge();
+
+                lastChargePosition = transform.position;
+
+                // "Tertahan" = kecepatan badan jatuh karena menabrak batu/dinding.
+                bool stuck = body.linearVelocity.magnitude < chargeSpeed * 0.35f;
+                stuckFrames = stuck ? stuckFrames + 1 : 0;
+
+                bool blocked = chargeTimer <= 0f || chargeTravelled >= chargeMaxDistance ||
+                    stuckFrames >= 2;
+                if (blocked) EndCharge();
+                break;
+
+            case State.Slam:
+                // Hentakan beruntun: hantaman kedua menyusul setelah jeda pendek.
+                slamTimer -= Time.deltaTime;
+                if (slamTimer <= 0f)
+                {
+                    slamBurstsLeft--;
+
+                    if (slamBurstsLeft > 0)
+                    {
+                        DoSlamHit();
+                        slamTimer = Mathf.Max(0.05f, slamRepeatDelay);
+                    }
+                    else
+                    {
+                        state = State.Recover;
+                        recoverTimer = Mathf.Max(0.05f, recoverTime);
+                        body.linearVelocity = Vector2.zero;
+                    }
+                }
+                break;
+
+            case State.Recover:
+                recoverTimer -= Time.deltaTime;
+                if (recoverTimer <= 0f) state = State.Chase;
+                break;
+
+            default:
+                // Dua gaya serang: hentak bumi saat berdekatan,
+                // serudukan saat agak jauh.
+                if (stunTimer <= 0f)
+                {
+                    // Sangat dekat: hentak bumi. Jarak menengah: serudukan.
+                    // Di antaranya Lemgo terus mendekat dulu.
+                    if (distance <= slamTriggerRange)
+                        BeginSlam();
+                    else if (distance >= chargeMinRange && distance <= attackRange)
+                        BeginWindup(toPlayer);
+                }
+                break;
         }
 
-        UpdateVisuals(state != State.Windup && body.linearVelocity.sqrMagnitude > 0.02f);
+        UpdateVisuals((state == State.Chase || state == State.Recover) &&
+            body.linearVelocity.sqrMagnitude > 0.02f);
+    }
+
+    /// <summary>Jarak titik player ke segmen garis pergerakan Lemgo.</summary>
+    private float SegmentDistanceToPlayer(Vector2 from, Vector2 to)
+    {
+        Vector2 point = GetPlayerPoint();
+        Vector2 segment = to - from;
+        float lengthSquared = segment.sqrMagnitude;
+
+        if (lengthSquared < 0.0001f) return Vector2.Distance(point, to);
+
+        float t = Mathf.Clamp01(Vector2.Dot(point - from, segment) / lengthSquared);
+        Vector2 closest = from + segment * t;
+        return Vector2.Distance(point, closest);
     }
 
     private void FixedUpdate()
@@ -208,14 +322,31 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
             return;
         }
 
-        if (!PlayerAlive || state == State.Windup || stunTimer > 0f)
+        if (state == State.Charge)
+        {
+            body.linearVelocity = chargeDirection * chargeSpeed;
+            return;
+        }
+
+        // Selama jeda (Recover) Lemgo tetap berjalan mengejar, hanya lebih lambat.
+        bool canMove = state == State.Chase || state == State.Recover;
+        if (!PlayerAlive || !canMove || stunTimer > 0f)
         {
             body.linearVelocity = Vector2.zero;
             return;
         }
 
         Vector2 toPlayer = GetPlayerPoint() - (Vector2)transform.position;
-        if (toPlayer.sqrMagnitude < 0.0001f || toPlayer.magnitude <= attackRange * 0.88f)
+        if (toPlayer.sqrMagnitude < 0.0001f)
+        {
+            body.linearVelocity = Vector2.zero;
+            return;
+        }
+
+        // Saat jeda tetap mendekat. Saat chase, berhenti hanya ketika sudah
+        // masuk jangkauan hentak bumi (bukan jangkauan serudukan), supaya
+        // hentak benar-benar bisa terpicu.
+        if (state == State.Chase && toPlayer.magnitude <= slamTriggerRange * 0.85f)
         {
             body.linearVelocity = Vector2.zero;
             return;
@@ -223,7 +354,8 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
 
         Vector2 desired = toPlayer.normalized;
         Vector2 steer = ComputeSteer(desired);
-        body.linearVelocity = steer * moveSpeed;
+        float speed = moveSpeed * (state == State.Recover ? RecoverMoveFactor : 1f);
+        body.linearVelocity = steer * speed;
     }
 
     /// <summary>
@@ -284,24 +416,107 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
         return new Vector2(vector.x * cos - vector.y * sin, vector.x * sin + vector.y * cos);
     }
 
-    private void BeginWindup()
+    private void BeginWindup(Vector2 toPlayer)
     {
         state = State.Windup;
         windupTimer = Mathf.Max(0.01f, windupTime);
         body.linearVelocity = Vector2.zero;
         if (bodyRenderer != null) bodyRenderer.sprite = LemgoArt.Attack;
+
+        UpdateWarning(toPlayer, 0f);
     }
 
-    private void Strike()
+    /// <summary>
+    /// Hentak bumi langsung tanpa ancang-ancang saat player hampir menempel:
+    /// hantaman pertama langsung, sisanya menyusul beruntun.
+    /// </summary>
+    private void BeginSlam()
     {
-        state = State.Chase;
-        attackTimer = Mathf.Max(0.05f, attackCooldown);
+        state = State.Slam;
+        slamBurstsLeft = Mathf.Max(1, slamRepeatCount);
+        body.linearVelocity = Vector2.zero;
+        if (bodyRenderer != null) bodyRenderer.sprite = LemgoArt.Attack;
 
-        float reach = attackRange + 0.4f;
-        if (PlayerAlive && Vector2.Distance(GetPlayerPoint(), (Vector2)transform.position) <= reach)
-            playerHealth.TakeHit(attackDamage);
+        DoSlamHit();
+        slamTimer = Mathf.Max(0.05f, slamRepeatDelay);
+    }
 
+    /// <summary>Satu hantaman tanah: damage + terpental radial di dalam radius.</summary>
+    private void DoSlamHit()
+    {
         ShowSlam();
+
+        Vector2 toPlayer = GetPlayerPoint() - (Vector2)transform.position;
+        if (PlayerAlive && toPlayer.magnitude <= slamRadius && playerHealth.TakeHit(attackDamage))
+        {
+            var movement = playerHealth.GetComponent<PlayerMovement>();
+            if (movement != null)
+                movement.ApplyKnockback(toPlayer, knockbackForce, knockbackDuration);
+        }
+    }
+
+    /// <summary>Arah serudukan dikunci di sini supaya player bisa mengelak.</summary>
+    private void BeginCharge(Vector2 toPlayer)
+    {
+        state = State.Charge;
+        chargeTimer = Mathf.Max(0.05f, chargeMaxTime);
+        chargeTravelled = 0f;
+        chargeHitPlayer = false;
+        stuckFrames = 0;
+        lastChargePosition = transform.position;
+        chargeDirection = toPlayer.sqrMagnitude > 0.0001f ? toPlayer.normalized : Vector2.right;
+
+        HideWarning();
+    }
+
+    private void EndCharge()
+    {
+        state = State.Recover;
+        recoverTimer = Mathf.Max(0.05f, recoverTime);
+        body.linearVelocity = Vector2.zero;
+        ShowSlam();
+    }
+
+    private void HitPlayerDuringCharge()
+    {
+        chargeHitPlayer = true;
+        if (!PlayerAlive) return;
+        if (!playerHealth.TakeHit(attackDamage)) return;
+
+        // Player terpental menjauh dari Lemgo.
+        var movement = playerHealth.GetComponent<PlayerMovement>();
+        if (movement != null)
+        {
+            Vector2 away = (Vector2)playerHealth.transform.position - (Vector2)transform.position;
+            movement.ApplyKnockback(away, knockbackForce, knockbackDuration);
+        }
+    }
+
+    /// <summary>Garis merah jalur serudukan; makin pekat menjelang charge.</summary>
+    private void UpdateWarning(Vector2 toPlayer, float progress)
+    {
+        if (warnRenderer == null) return;
+
+        Vector2 dir = toPlayer.sqrMagnitude > 0.0001f ? toPlayer.normalized : Vector2.right;
+        float distance = Mathf.Min(Mathf.Max(1f, toPlayer.magnitude), chargeMaxDistance);
+
+        // Sprite selebar WarningWidth piksel; skala X = panjang jalur / lebar sprite.
+        float spriteWidth = LemgoArt.WarningWidth / LemgoArt.PixelsPerUnit;
+
+        warnRenderer.enabled = true;
+        warnRenderer.transform.localPosition =
+            new Vector3(dir.x * distance * 0.5f, 0.35f * BodyScale + dir.y * distance * 0.5f, 0f);
+        warnRenderer.transform.localRotation =
+            Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+        warnRenderer.transform.localScale = new Vector3(distance / Mathf.Max(0.01f, spriteWidth), 1f, 1f);
+
+        float blink = 0.55f + 0.25f * Mathf.Sin(Time.time * (8f + progress * 16f));
+        warnRenderer.color = new Color(1f, 1f, 1f, Mathf.Lerp(0.35f, 0.8f, progress) * blink);
+    }
+
+    private void HideWarning()
+    {
+        if (warnRenderer != null) warnRenderer.enabled = false;
     }
 
     private void UpdateVisuals(bool walking)
@@ -331,6 +546,28 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
 
             float offset = facingRight ? 0.18f * BodyScale : -0.18f * BodyScale;
             bodyVisual.localPosition = new Vector3(offset, BodyLocalY * BodyScale, 0f);
+            return;
+        }
+
+        if (state == State.Charge)
+        {
+            // Saat menyeruduk: badan condong ke depan, siap menghantam.
+            bodyRenderer.sprite = LemgoArt.Attack;
+            bodyRenderer.color = new Color(1.15f, 0.8f, 0.75f, 1f);
+            bodyVisual.localScale = Vector3.one * BodyScale;
+
+            float lean = chargeDirection.x < 0f ? -0.22f : 0.22f;
+            bodyVisual.localPosition = new Vector3(lean * BodyScale, BodyLocalY * BodyScale, 0f);
+            return;
+        }
+
+        if (state == State.Slam)
+        {
+            // Denyut merah singkat sebagai tanda hentak bumi sedang keluar.
+            bodyRenderer.sprite = LemgoArt.Attack;
+            bodyRenderer.color = new Color(1.3f, 0.6f, 0.55f, 1f);
+            bodyVisual.localScale = Vector3.one * (BodyScale * 1.08f);
+            bodyVisual.localPosition = new Vector3(0f, BodyLocalY * BodyScale, 0f);
             return;
         }
 
@@ -371,11 +608,8 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
         const float duration = 0.22f;
 
         slamRenderer.enabled = true;
-        slamRenderer.flipX = !facingRight;
-        slamRenderer.transform.localPosition = new Vector3(
-            facingRight ? 1.5f : -1.5f,
-            0.45f,
-            0f);
+        slamRenderer.flipX = chargeDirection.x < 0f;
+        slamRenderer.transform.localPosition = new Vector3(chargeDirection.x < 0f ? -1.5f : 1.5f, 0.45f, 0f);
 
         float timer = 0f;
         while (timer < duration)
@@ -433,6 +667,7 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
             body.simulated = false;
         }
         if (slamRenderer != null) slamRenderer.enabled = false;
+        if (warnRenderer != null) warnRenderer.enabled = false;
         if (slamRoutine != null)
         {
             StopCoroutine(slamRoutine);
