@@ -52,7 +52,6 @@ public class MainMenuUI : MonoBehaviour
     private const int TitleTopY = 146;
     private const int TitleBottomY = 110;
     private const int SubtitleY = 96;
-    private const int RecordY = 86;
     private const int MenuFirstY = 68;
     private const int MenuPitch = 24;
 
@@ -108,6 +107,71 @@ public class MainMenuUI : MonoBehaviour
     private const string LockedInfo = "BELUM TERBUKA";
     private const string ComingSoon = "SEGERA HADIR";
 
+    // Halaman Cara Main. Baris diawali '#'= subjudul; baris berisi " = "
+    // digambar dengan bagian kiri emas dan sisanya krem.
+    private static readonly string[] HowToTitles =
+    {
+        "KONTROL",
+        "MEKANIK RUN",
+        "PLAYER",
+        "MUSUH DAN BOSS"
+    };
+
+    private static readonly string[][] HowToPages =
+    {
+        new[]
+        {
+            "WASD = GERAK 8 ARAH",
+            "MOUSE = BIDIK AIM",
+            "TAHAN KLIK = TEMBAK TERUS",
+            "SHIFT KIRI = DASH CEPAT",
+            "RELOAD = OTOMATIS SAAT KOSONG",
+            "TAB = MENU BUFF / GAME JEDA",
+            "1 2 3 = PILIH UPGRADE",
+            "ESC = JEDA GAME"
+        },
+        new[]
+        {
+            "#TUJUAN RUN",
+            "BERTAHAN SAMPAI FASE 10 SELESAI",
+            "NAIK FASE BERDASARKAN WAKTU",
+            "FASE 1 = 60 DETIK",
+            "FASE BERIKUTNYA = 120 DETIK",
+            "#PROGRES",
+            "BUNUH MUSUH = ORB XP DAN KOIN JATUH",
+            "AMBIL ORB UNTUK NAIK LEVEL",
+            "NAIK LEVEL = PILIH 1 DARI 3 UPGRADE",
+            "KOIN DAN UNLOCK TERSIMPAN PERMANEN"
+        },
+        new[]
+        {
+            "#KARAKTER DAN SENJATA",
+            "JAKE GRATIS = TANPA SKILL",
+            "VALENTINE 2000 = ARWAH PENYERANG",
+            "SETIAP KILL KAMU MEMUNCULKAN ARWAH",
+            "MAKS 6 ARWAH / BOSS KEBAL ARWAH",
+            "RANGER = SEGERA HADIR",
+            "PISTOL GRATIS = MAG 6",
+            "SHOTGUN 1000 = MAG 4 / 6 PELURU SEBAR",
+            "RIFLE 1500 = MAG 15 / TEMBAK CEPAT",
+            "HP DI HUD KIRI ATAS",
+            "HIT MASUK = KEBAL 0.6 DETIK"
+        },
+        new[]
+        {
+            "#MUSUH",
+            "GRAVE CRAWLER FASE 1+ = KEJAR DAN CAKAR",
+            "HEX CASTER FASE 2+ = JAGA JARAK / TEMBAK 3 ARAH",
+            "LEMGO FASE 3+ = TANK SERUDUKAN DAN HENTAK",
+            "GHOST FASE 4+ = HILANG LALU MENEBAS",
+            "#BOSS",
+            "MINI BOSS PADA FASE 5",
+            "BOSS FASE 10 = TARGET UNTUK MENANG",
+            "TIMER FASE BERHENTI SELAMA BOSS HIDUP",
+            "MUSUH MAKIN BANYAK TIAP FASE"
+        }
+    };
+
     // Palet mengikuti referensi: latar nyaris hitam-ungu, aksen merah + krem.
     // Palet diselaraskan dengan menu jeda/tab (PixelPalette): panel
     // cokelat-hitam hangat, emas untuk keadaan terpilih.
@@ -144,6 +208,10 @@ public class MainMenuUI : MonoBehaviour
 
     private bool hoverBack;
     private bool hoverNext;
+    private bool hoverHowToPrev;
+    private bool hoverHowToNext;
+
+    private int howToPage;
 
     private Vector2 lastMouseScreen;
     private bool hasMouseSample;
@@ -295,6 +363,8 @@ public class MainMenuUI : MonoBehaviour
             screenShownAt = clock;
             hoverBack = false;
             hoverNext = false;
+            hoverHowToPrev = false;
+            hoverHowToNext = false;
             hasMouseSample = false;
             notice = null;
             noticeTimer = 0f;
@@ -377,6 +447,18 @@ public class MainMenuUI : MonoBehaviour
                 break;
 
             case MenuScreen.HowTo:
+                if (left || up)
+                {
+                    ChangeHowToPage(-1);
+                    return true;
+                }
+
+                if (right || down)
+                {
+                    ChangeHowToPage(1);
+                    return true;
+                }
+
                 if (confirm || back)
                 {
                     GoTo(MenuScreen.Title);
@@ -489,6 +571,8 @@ public class MainMenuUI : MonoBehaviour
 
             case MenuScreen.HowTo:
                 hoverBack = BackNavRect().Contains(point);
+                hoverHowToPrev = HowToPrevRect().Contains(point);
+                hoverHowToNext = HowToNextRect().Contains(point);
                 break;
 
             case MenuScreen.Character:
@@ -544,6 +628,8 @@ public class MainMenuUI : MonoBehaviour
 
             case MenuScreen.HowTo:
                 if (BackNavRect().Contains(point)) GoTo(MenuScreen.Title);
+                else if (HowToPrevRect().Contains(point)) ChangeHowToPage(-1);
+                else if (HowToNextRect().Contains(point)) ChangeHowToPage(1);
                 break;
 
             case MenuScreen.Character:
@@ -598,6 +684,7 @@ public class MainMenuUI : MonoBehaviour
                 GoTo(MenuScreen.Character);
                 break;
             case 1:
+                howToPage = 0;
                 GoTo(MenuScreen.HowTo);
                 break;
             case 2:
@@ -779,16 +866,6 @@ public class MainMenuUI : MonoBehaviour
         int lineGap = 6;
         surface.Fill(PanelWidth / 2 - subtitleWidth / 2 - lineGap - 22, lineY, 22, 1, DividerColor);
         surface.Fill(PanelWidth / 2 + subtitleWidth / 2 + lineGap, lineY, 22, 1, DividerColor);
-
-        // Rekor permanen: fase tertinggi yang pernah dicapai.
-        if (!RunRecord.IsEmpty)
-        {
-            string record = "REKOR FASE " + RunRecord.BestPhase
-                + "  KILL " + RunRecord.BestKills
-                + (RunRecord.Wins > 0 ? "  MENANG " + RunRecord.Wins + "X" : "");
-            PixelFont.DrawCentered(surface, record, PanelWidth / 2, RecordY,
-                PixelPalette.Gold, 1);
-        }
 
         for (int i = 0; i < TitleLabels.Length; i++)
             DrawTitleRow(surface, i);
@@ -1054,39 +1131,97 @@ public class MainMenuUI : MonoBehaviour
 
     private void DrawHowTo(PixelSurface surface)
     {
-        PixelFont.DrawCentered(surface, "CARA MAIN", PanelWidth / 2, 176, PixelPalette.Red, 2, true);
-        surface.Fill(24, 166, PanelWidth - 48, 1, DividerColor);
+        // Latar berkabut + vignette, konsisten dengan layar selection.
+        DrawFog(surface);
+        DrawVignette(surface);
 
-        string[] left =
+        int page = Mathf.Clamp(howToPage, 0, HowToTitles.Length - 1);
+        howToPage = page;
+
+        PixelFont.DrawCentered(surface, HowToTitles[page], PanelWidth / 2, 178,
+            PixelPalette.Red, 2, true);
+        surface.Fill(24, 168, PanelWidth - 48, 1, DividerColor);
+
+        string[] lines = HowToPages[page];
+        float elapsed = clock - screenShownAt;
+
+        for (int i = 0; i < lines.Length; i++)
         {
-            "WASD = GERAK",
-            "MOUSE = AIM",
-            "KLIK = TEMBAK",
-            "R = RELOAD"
-        };
+            // Baris muncul bergantian seperti baris menu title.
+            float reveal = Mathf.Clamp01((elapsed - i * 0.04f) / 0.15f);
+            if (reveal <= 0f) continue;
 
-        string[] right =
-        {
-            "TAB = BUFF",
-            "ESC = JEDA",
-            "1 2 3 = UPGRADE",
-            "AMBIL ORB"
-        };
-
-        for (int i = 0; i < left.Length; i++)
-        {
-            int y = 146 - i * 16;
-            PixelFont.Draw(surface, left[i], 28, y, Cream, 1);
-
-            PixelFont.Draw(surface, right[i], 196, y, Cream, 1);
+            int y = 156 - i * 11 - Mathf.RoundToInt((1f - reveal) * 5f);
+            DrawHowToLine(surface, lines[i], 28, y, reveal);
         }
-
-        PixelFont.DrawCentered(surface, "KALAHKAN BOSS FASE 5 DAN 10", PanelWidth / 2, 74, PixelPalette.Cyan, 1);
-        PixelFont.DrawCentered(surface, "BELI KARAKTER DAN SENJATA DI MENU", PanelWidth / 2, 60, DimText, 1);
 
         DrawBottomBar(surface);
         DrawNavButton(surface, BackNavRect(), "KEMBALI", hoverBack, true);
-        PixelFont.DrawCentered(surface, "ESC = KEMBALI", PanelWidth / 2, NavButtonY + 4, DimText, 1);
+        DrawHowToPageButton(surface, HowToPrevRect(), false, hoverHowToPrev);
+        DrawHowToPageButton(surface, HowToNextRect(), true, hoverHowToNext);
+
+        PixelFont.DrawCentered(surface,
+            "HAL " + (page + 1) + "/" + HowToTitles.Length,
+            PanelWidth / 2, NavButtonY + 6, DimText, 1);
+
+        string hint = "ESC = KEMBALI";
+        int hintWidth = PixelFont.Measure(hint, 1);
+        PixelFont.Draw(surface, hint, PanelWidth - NavButtonMargin - hintWidth,
+            NavButtonY + 6, DimText, 1);
+    }
+
+    /// <summary>
+    /// Satu baris Cara Main: awalan '#' = subjudul emas; "KUNCI = isi"
+    /// digambar dengan kunci emas; sisanya krem.
+    /// </summary>
+    private static void DrawHowToLine(PixelSurface surface, string line,
+        int x, int y, float alpha)
+    {
+        if (line.StartsWith("#"))
+        {
+            PixelFont.Draw(surface, line.Substring(1), x, y,
+                WithAlpha(PixelPalette.Gold, alpha), 1);
+            return;
+        }
+
+        int separator = line.IndexOf(" = ", System.StringComparison.Ordinal);
+        if (separator > 0)
+        {
+            string key = line.Substring(0, separator);
+            string desc = line.Substring(separator + 3);
+
+            PixelFont.Draw(surface, key, x, y, WithAlpha(PixelPalette.Gold, alpha), 1);
+            int descX = x + PixelFont.Measure(key, 1) + 4;
+            PixelFont.Draw(surface, desc, descX, y, WithAlpha(Cream, alpha), 1);
+            return;
+        }
+
+        PixelFont.Draw(surface, line, x, y, WithAlpha(Cream, alpha), 1);
+    }
+
+    /// <summary>Tombol kecil bergambar chevron untuk ganti halaman Cara Main.</summary>
+    private static void DrawHowToPageButton(PixelSurface surface, RectInt rect,
+        bool next, bool highlighted)
+    {
+        Color32 border = highlighted ? PixelPalette.BorderBright : DimBorder;
+        Color32 fill = highlighted ? PixelPalette.PanelLight : CardBack;
+
+        surface.Fill(rect.x, rect.y, rect.width, rect.height, border);
+        surface.Fill(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2, fill);
+
+        Color32 color = highlighted ? PixelPalette.Gold : MutedRed;
+        int cx = rect.x + rect.width / 2;
+        int cy = rect.y + rect.height / 2;
+
+        // Chevron 3x5 piksel (diskalakan 2x), digambar manual karena
+        // PixelFont tidak punya glyph panah.
+        for (int row = -2; row <= 2; row++)
+        {
+            int px = (2 - Mathf.Abs(row)) - 1;
+            if (!next) px = -px;
+
+            surface.Fill(cx + px * 2 - 1, cy + row * 2 - 1, 2, 2, color);
+        }
     }
 
     // ------------------------------------------------------------------
@@ -1573,6 +1708,26 @@ public class MainMenuUI : MonoBehaviour
     {
         int x = PanelWidth - NavButtonMargin - NavButtonWidth;
         return new RectInt(x, NavButtonY, NavButtonWidth, NavButtonHeight);
+    }
+
+    private static RectInt HowToPrevRect()
+    {
+        return new RectInt(126, NavButtonY, 22, NavButtonHeight);
+    }
+
+    private static RectInt HowToNextRect()
+    {
+        return new RectInt(212, NavButtonY, 22, NavButtonHeight);
+    }
+
+    /// <summary>Ganti halaman Cara Main (melingkari) dan mainkan ulang animasi baris.</summary>
+    private void ChangeHowToPage(int delta)
+    {
+        int next = Wrap(howToPage + delta, HowToTitles.Length);
+        if (next == howToPage) return;
+
+        howToPage = next;
+        screenShownAt = clock;
     }
 
     private static int Wrap(int value, int count)
