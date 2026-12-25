@@ -8,8 +8,9 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Setup pistol untuk wave breaker 2.0:
-/// 1. Import sprite senjata (PPU 16, Point, pivot di gagang).
+/// Setup senjata untuk wave breaker 2.0:
+/// 1. Import semua sprite senjata (PPU 16, Point, pivot gagang seragam di
+///    canvas 28x20: {0.214286, 0.4}) di PLAYER/Weapon dan Resources/Weapon.
 /// 2. Membuat prefab peluru dan target dummy.
 /// 3. Memasang WeaponPivot + Pistol + MuzzleFlash ke Player.
 /// 4. Menaruh 3 target dummy di scene.
@@ -21,17 +22,28 @@ using UnityEngine.SceneManagement;
 public static class WeaponSetup
 {
     private const string WeaponFolder = "Assets/PLAYER/Weapon";
+    private const string ResourcesWeaponFolder = "Assets/Resources/Weapon";
     private const string PrefabsFolder = "Assets/Prefabs";
     private const string BulletPrefabPath = PrefabsFolder + "/Bullet.prefab";
     private const string DummyPrefabPath = PrefabsFolder + "/TargetDummy.prefab";
     private const string ScenePath = "Assets/Scenes/SampleScene.unity";
     private const float PixelsPerUnit = 16f;
 
+    // Semua sprite senjata dinormalisasi ke canvas 28x20 dengan gagang di
+    // piksel (6, 8 dari kiri-bawah), jadi pivot ternormalisasinya sama semua.
+    private static readonly Vector2 WeaponGripPivot = new Vector2(0.214286f, 0.4f);
+
     private static readonly Dictionary<string, Vector2> Pivots = new Dictionary<string, Vector2>
     {
-        { "pistol_side", new Vector2(0.40f, 0.33f) },
-        { "pistol_diag_up", new Vector2(0.44f, 0.25f) },
-        { "pistol_diag_down", new Vector2(0.44f, 0.75f) },
+        { "pistol_side", WeaponGripPivot },
+        { "pistol_diag_up", WeaponGripPivot },
+        { "pistol_diag_down", WeaponGripPivot },
+        { "shotgun_side", WeaponGripPivot },
+        { "shotgun_diag_up", WeaponGripPivot },
+        { "shotgun_diag_down", WeaponGripPivot },
+        { "rifle_side", WeaponGripPivot },
+        { "rifle_diag_up", WeaponGripPivot },
+        { "rifle_diag_down", WeaponGripPivot },
         { "muzzle_flash", new Vector2(0.5f, 0.5f) },
         { "bullet", new Vector2(0.5f, 0.5f) },
         { "dummy_barrel", new Vector2(0.5f, 0.5f) }
@@ -97,9 +109,11 @@ public static class WeaponSetup
 
     private static void ConfigureSprites()
     {
+        foreach (string folder in new[] { WeaponFolder, ResourcesWeaponFolder })
+        {
         foreach (var entry in Pivots)
         {
-            string path = WeaponFolder + "/" + entry.Key + ".png";
+            string path = folder + "/" + entry.Key + ".png";
             if (!File.Exists(path))
             {
                 Debug.LogError("[WeaponSetup] Sprite tidak ditemukan: " + path);
@@ -132,6 +146,7 @@ public static class WeaponSetup
             importer.maxTextureSize = 2048;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.SaveAndReimport();
+        }
         }
 
         AssetDatabase.Refresh();
@@ -286,11 +301,24 @@ public static class WeaponSetup
 
         foreach (var name in Pivots.Keys)
         {
-            string path = WeaponFolder + "/" + name + ".png";
-            if (AssetDatabase.LoadAssetAtPath<Sprite>(path) == null)
-                problems.Add("Sprite senjata hilang: " + name);
+            string[] candidates =
+            {
+                WeaponFolder + "/" + name + ".png",
+                ResourcesWeaponFolder + "/" + name + ".png"
+            };
+            string path = null;
+            foreach (string candidate in candidates)
+            {
+                if (AssetDatabase.LoadAssetAtPath<Sprite>(candidate) != null)
+                {
+                    path = candidate;
+                    break;
+                }
+            }
 
-            if (AssetImporter.GetAtPath(path) is TextureImporter importer && importer.spritePixelsPerUnit != PixelsPerUnit)
+            if (path == null)
+                problems.Add("Sprite senjata hilang: " + name);
+            else if (AssetImporter.GetAtPath(path) is TextureImporter importer && importer.spritePixelsPerUnit != PixelsPerUnit)
                 problems.Add("PPU sprite " + name + " bukan " + PixelsPerUnit);
         }
 

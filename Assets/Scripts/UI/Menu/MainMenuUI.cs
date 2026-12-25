@@ -97,11 +97,13 @@ public class MainMenuUI : MonoBehaviour
         new string[0]
     };
 
+    // 4 baris stats seragam untuk semua senjata (tanpa baris trait), angka
+    // mengikuti WeaponController.ApplyLoadout() dan urutan/labelnya sama.
     private static readonly string[][] WeaponInfo =
     {
-        new[] { "AKURAT TANPA BATAS PELURU", "DAMAGE 1", "TEMBAK 4.5 PER DETIK", "MAX AMMO 6", "RELOAD 1.5 DETIK" },
-        new[] { "SEBAR 6 PELURU", "DAMAGE 1 PER PELURU", "TEMBAK 1.3 PER DETIK", "MAX AMMO 4", "RELOAD 2 DETIK" },
-        new[] { "TEMBAK CEPAT", "DAMAGE 1", "TEMBAK 10 PER DETIK", "MAX AMMO 15", "RELOAD 1.7 DETIK" }
+        new[] { "DAMAGE 1 PER PELURU", "TEMBAK 4.5 PER DETIK", "MAX AMMO 6", "RELOAD 1.5 DETIK" },
+        new[] { "DAMAGE 1 PER PELURU", "TEMBAK 1.3 PER DETIK", "MAX AMMO 4", "RELOAD 2 DETIK" },
+        new[] { "DAMAGE 1 PER PELURU", "TEMBAK 10 PER DETIK", "MAX AMMO 15", "RELOAD 1.7 DETIK" }
     };
 
     private const string LockedInfo = "BELUM TERBUKA";
@@ -151,9 +153,9 @@ public class MainMenuUI : MonoBehaviour
             "SETIAP KILL KAMU MEMUNCULKAN ARWAH",
             "MAKS 6 ARWAH / BOSS KEBAL ARWAH",
             "RANGER = SEGERA HADIR",
-            "PISTOL GRATIS = MAG 6",
-            "SHOTGUN 1000 = MAG 4 / 6 PELURU SEBAR",
-            "RIFLE 1500 = MAG 15 / TEMBAK CEPAT",
+            "PISTOL GRATIS = MAX AMMO 6",
+            "SHOTGUN 1000 = MAX AMMO 4 / 6 PELURU SEBAR",
+            "RIFLE 1500 = MAX AMMO 15 / TEMBAK CEPAT",
             "HP DI HUD KIRI ATAS",
             "HIT MASUK = KEBAL 0.6 DETIK"
         },

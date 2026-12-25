@@ -1,8 +1,10 @@
 using UnityEngine;
 
 /// <summary>
-/// Indikator ammo bergaya pixel di bawah bar HP (kiri atas layar):
-/// satu ikon peluru besar lalu angka "sekarang/kapasitas", tanpa panel.
+/// Indikator senjata + ammo bergaya pixel di bawah bar HP (kiri atas layar),
+/// sejajar dengan bar HP: ikon mini senjata aktif + namanya, satu ikon peluru
+/// besar + angka "sekarang/kapasitas", dan petunjuk TAB. Bar progres reload
+/// tidak lagi digambar di sini — itu urusan ReloadIndicator di atas kepala.
 /// Semua gambar dibuat runtime ke satu Texture2D kecil (Point filter),
 /// jadi tidak butuh aset art atau prefab tambahan.
 /// </summary>
@@ -16,9 +18,6 @@ public class AmmoHud : MonoBehaviour
     [SerializeField, Min(0f)] private float gapBelowHealthBar = 0.14f;
     [SerializeField] private int sortingOrder = 105;
 
-    [Header("Reload")]
-    [SerializeField, Min(0.1f)] private float blinkSpeed = 8f;
-
     private const int Padding = 2;
     private const int TextGap = 3;
     private const int PipWidth = 5;
@@ -30,6 +29,11 @@ public class AmmoHud : MonoBehaviour
     private const int TextScale = 2;
     private const int HintGap = 2;
     private const string HintText = "TAB = BUFF";
+    private const int RowGap = 3;
+    private const int WeaponIconWidth = 19;
+    private const int WeaponIconHeight = 7;
+
+    private static readonly string[] WeaponNames = { "PISTOL", "SHOTGUN", "RIFLE" };
 
     private static readonly string[] DigitGlyphs =
     {
@@ -66,11 +70,15 @@ public class AmmoHud : MonoBehaviour
     private static readonly Color32 BulletShadow = new Color32(168, 112, 40, 255);
 
     private static readonly Color32 EmptyOutline = new Color32(74, 60, 50, 160);
-    private static readonly Color32 EmptyOutlineBlink = new Color32(158, 126, 82, 220);
     private static readonly Color32 EmptyFill = new Color32(52, 42, 37, 120);
 
     private static readonly Color32 TextColor = new Color32(246, 232, 200, 255);
-    private static readonly Color32 TextReloadColor = new Color32(255, 214, 120, 255);
+    private static readonly Color32 WeaponNameColor = new Color32(232, 179, 60, 255);
+    private static readonly Color32 IconMetal = new Color32(190, 200, 214, 255);
+    private static readonly Color32 IconMetalDark = new Color32(110, 118, 132, 255);
+    private static readonly Color32 IconWood = new Color32(168, 112, 60, 255);
+    private static readonly Color32 IconWoodDark = new Color32(120, 76, 38, 255);
+    private static readonly Color32 IconScope = new Color32(92, 200, 220, 255);
     private static readonly Color32 TextShadow = new Color32(18, 14, 12, 230);
     private static readonly Color32 HintColor = new Color32(216, 202, 174, 150);
     private static readonly Color32 Transparent = new Color32(0, 0, 0, 0);
@@ -84,8 +92,7 @@ public class AmmoHud : MonoBehaviour
     private int textureHeight;
     private int builtCapacity = -1;
     private int lastFilled = -1;
-    private bool lastReloading;
-    private bool lastBlink;
+    private int lastWeaponIndex = -1;
     private float builtPixelsPerUnit = -1f;
 
     private void Awake()
@@ -127,18 +134,16 @@ public class AmmoHud : MonoBehaviour
         if (canvasRenderer == null) return;
 
         int capacity = weapon.MagazineSize;
-        bool reloading = weapon.IsReloading;
+        int filled = Mathf.Clamp(weapon.CurrentAmmo, 0, capacity);
+        int weaponIndex = Mathf.Clamp(weapon.CurrentWeaponIndex, 0, WeaponNames.Length - 1);
 
-        int filled = reloading
-            ? Mathf.Clamp(Mathf.FloorToInt(weapon.ReloadProgress * capacity + 0.0001f), 0, capacity)
-            : Mathf.Clamp(weapon.CurrentAmmo, 0, capacity);
-
-        bool blink = Mathf.Sin(Time.time * blinkSpeed * Mathf.PI * 2f) > 0f;
-
-        if (capacity != builtCapacity || filled != lastFilled || reloading != lastReloading ||
-            (!reloading || blink != lastBlink) || !Mathf.Approximately(pixelsPerUnit, builtPixelsPerUnit))
+        // HUD amunisi hanya berubah saat jumlah peluru / senjata berubah.
+        // Progres reload ditampilkan ReloadIndicator di atas kepala player.
+        if (capacity != builtCapacity || filled != lastFilled ||
+            weaponIndex != lastWeaponIndex ||
+            !Mathf.Approximately(pixelsPerUnit, builtPixelsPerUnit))
         {
-            Redraw(filled, capacity, reloading, blink);
+            Redraw(filled, capacity, weaponIndex);
         }
 
         Position(layout);
@@ -159,47 +164,105 @@ public class AmmoHud : MonoBehaviour
         transform.localPosition = new Vector3(x, y, 1f);
     }
 
-    private void Redraw(int filled, int capacity, bool reloading, bool blink)
+    private void Redraw(int filled, int capacity, int weaponIndex)
     {
         string ammoText = filled + "/" + capacity;
+        string weaponName = WeaponNames[weaponIndex];
         int textWidth = MeasureText(ammoText, TextScale);
         int textHeight = GlyphHeight * TextScale;
 
-        // Satu ikon peluru besar (pip diskala 2x) lalu teks angka,
-        // jadi lebarnya tidak tergantung kapasitas magazine.
+        // Baris ammo: satu ikon peluru besar (pip diskala 2x) + angka,
+        // persis seperti tampilan aslinya sebelum ditambah baris senjata.
         int iconWidth = PipWidth * PipScale;
         int iconHeight = PipHeight * PipScale;
-        int contentHeight = Mathf.Max(iconHeight, textHeight);
+        int ammoRowWidth = iconWidth + TextGap + textWidth;
+        int ammoRowHeight = Mathf.Max(iconHeight, textHeight);
 
-        int contentWidth = iconWidth + TextGap + textWidth;
+        // Baris senjata: ikon mini senjata aktif + namanya.
+        int weaponRowWidth = WeaponIconWidth + TextGap + MeasureText(weaponName, TextScale);
+        int weaponRowHeight = Mathf.Max(WeaponIconHeight, textHeight);
+
         int hintWidth = MeasureText(HintText, 1);
-        int width = Mathf.Max(contentWidth, hintWidth) + Padding * 2;
+        int contentWidth = Mathf.Max(Mathf.Max(ammoRowWidth, weaponRowWidth), hintWidth);
+        int width = contentWidth + Padding * 2;
 
+        // Tata letak dari bawah ke atas: hint, ammo, senjata.
         int hintY = 1;
-        int contentBase = hintY + GlyphHeight + HintGap;
-        int height = contentBase + contentHeight + 1;
+        int ammoY = hintY + GlyphHeight + HintGap;
+        int weaponY = ammoY + ammoRowHeight + RowGap;
+        int height = weaponY + weaponRowHeight + 1;
 
         EnsureCanvas(width, height);
 
         for (int i = 0; i < pixels.Length; i++) pixels[i] = Transparent;
 
-        int iconY = contentBase + (contentHeight - iconHeight) / 2;
-        bool iconFilled = reloading ? blink : filled > 0;
-        DrawBulletIcon(Padding, iconY, iconFilled, reloading && blink);
-
-        int textY = contentBase + (contentHeight - textHeight) / 2;
-        DrawText(ammoText, Padding + iconWidth + TextGap, textY, reloading);
-
         DrawHint(Padding, hintY);
+
+        int iconY = ammoY + (ammoRowHeight - iconHeight) / 2;
+        DrawBulletIcon(Padding, iconY, filled > 0);
+
+        int textY = ammoY + (ammoRowHeight - textHeight) / 2;
+        DrawText(ammoText, Padding + iconWidth + TextGap, textY, TextColor);
+
+        int weaponIconY = weaponY + (weaponRowHeight - WeaponIconHeight) / 2;
+        DrawWeaponIcon(Padding, weaponIconY, weaponIndex);
+        int weaponTextY = weaponY + (weaponRowHeight - textHeight) / 2;
+        DrawText(weaponName, Padding + WeaponIconWidth + TextGap, weaponTextY, WeaponNameColor);
 
         texture.SetPixels32(pixels);
         texture.Apply(false, false);
 
         builtCapacity = capacity;
         lastFilled = filled;
-        lastReloading = reloading;
-        lastBlink = blink;
+        lastWeaponIndex = weaponIndex;
         builtPixelsPerUnit = pixelsPerUnit;
+    }
+
+    private void FillRect(int x, int y, int w, int h, Color32 color)
+    {
+        for (int yy = 0; yy < h; yy++)
+            for (int xx = 0; xx < w; xx++)
+                Px(x + xx, y + yy, color);
+    }
+
+    /// <summary>Ikon mini senjata aktif (19x7), mengarah ke kanan.</summary>
+    private void DrawWeaponIcon(int x, int y, int weaponIndex)
+    {
+        void Block(int dx, int dy, int w, int h, Color32 color) =>
+            FillRect(x + dx, y + dy, w, h, color);
+
+        switch (weaponIndex)
+        {
+            case 1: // Shotgun: laras ganda panjang + popor kayu.
+                Block(2, 3, 16, 2, IconMetal);
+                Block(2, 5, 12, 1, IconMetalDark);
+                Block(18, 3, 1, 2, BulletBody);
+                Block(11, 2, 5, 2, IconWood);
+                Block(0, 1, 4, 2, IconWood);
+                Block(0, 1, 1, 2, IconWoodDark);
+                Block(3, 0, 3, 3, IconWoodDark);
+                break;
+
+            case 2: // Rifle: laras panjang + scope + magasin tengah.
+                Block(1, 3, 17, 2, IconMetal);
+                Block(1, 5, 15, 1, IconMetalDark);
+                Block(7, 6, 5, 1, IconMetalDark);
+                Block(10, 6, 2, 1, IconScope);
+                Block(18, 3, 1, 2, BulletBody);
+                Block(9, 0, 3, 3, IconMetalDark);
+                Block(0, 2, 4, 2, IconWood);
+                Block(3, 0, 3, 3, IconWoodDark);
+                break;
+
+            default: // Pistol: laras pendek + grip kayu.
+                Block(4, 3, 12, 2, IconMetal);
+                Block(4, 5, 9, 1, IconMetalDark);
+                Block(16, 3, 1, 2, BulletBody);
+                Block(5, 0, 3, 3, IconWoodDark);
+                Block(5, 0, 1, 3, IconWood);
+                Block(8, 2, 3, 1, IconMetalDark);
+                break;
+        }
     }
 
     private void EnsureCanvas(int width, int height)
@@ -234,11 +297,11 @@ public class AmmoHud : MonoBehaviour
         builtPixelsPerUnit = pixelsPerUnit;
     }
 
-    private void DrawText(string text, int x, int y, bool reloading)
+    private void DrawText(string text, int x, int y, Color32 color)
     {
-        // Bayangan dulu supaya angka tetap terbaca walau tanpa panel.
+        // Bayangan dulu supaya teks tetap terbaca walau tanpa panel.
         DrawTextPass(text, x, y, TextShadow, 1, TextScale);
-        DrawTextPass(text, x, y, reloading ? TextReloadColor : TextColor, 0, TextScale);
+        DrawTextPass(text, x, y, color, 0, TextScale);
     }
 
     private void DrawTextPass(string text, int x, int y, Color32 color, int offset, int scale)
@@ -282,9 +345,8 @@ public class AmmoHud : MonoBehaviour
     }
 
     /// <summary>Satu ikon peluru besar (mask pip diskala PipScale).</summary>
-    private void DrawBulletIcon(int x, int y, bool filled, bool emptyBlink)
+    private void DrawBulletIcon(int x, int y, bool filled)
     {
-        Color32 emptyOutline = emptyBlink ? EmptyOutlineBlink : EmptyOutline;
 
         for (int row = 0; row < PipHeight; row++)
         {
@@ -308,7 +370,7 @@ public class AmmoHud : MonoBehaviour
                 }
                 else
                 {
-                    color = cell == '1' ? emptyOutline : EmptyFill;
+                    color = cell == '1' ? EmptyOutline : EmptyFill;
                 }
 
                 int px = x + col * PipScale;
@@ -338,7 +400,18 @@ public class AmmoHud : MonoBehaviour
             case '/': return SlashGlyph;
             case 'A': return "111101111101101";
             case 'B': return "111101110101111";
+            case 'D': return "110101101101110";
+            case 'E': return "111100110100111";
             case 'F': return "111100111100100";
+            case 'G': return "111100101101111";
+            case 'H': return "101101111101101";
+            case 'I': return "111010010010111";
+            case 'L': return "100100100100111";
+            case 'N': return "101111111101101";
+            case 'O': return "111101101101111";
+            case 'P': return "111101111100100";
+            case 'R': return "111101111110101";
+            case 'S': return "111100111001111";
             case 'T': return "111010010010010";
             case 'U': return "101101101101111";
             case '=': return "000111000111000";

@@ -117,15 +117,18 @@ public static class HexCasterArt
         ".....####.....",
     };
 
+    // Frame langkah: jubah miring ke satu sisi dan ujung bawahnya
+    // bergeser dari posisi idle, supaya alternasi Idle <-> Walk
+    // terlihat sebagai gerakan berjalan.
     private static readonly string[] WalkMask =
     {
         "..............",
-        "....######....",
+        ".....#####....",
         "..#hpppppph#..",
-        ".#hpppppppph#.",
-        ".#hpppPPppph#.",
-        ".#hpppppppph#.",
-        ".#hpppPPppph#.",
+        "..#hpppppppph#",
+        "..#hpppPPppph#",
+        "..#hpppppppph#",
+        "..#hpppPPppph#",
         ".#hpppppppph#.",
         ".#hpppPPppph#.",
         ".#hhppPPpphh#.",
@@ -135,8 +138,8 @@ public static class HexCasterArt
         "...#hEhhEh#...",
         "...#hHHHHh#...",
         "...#hHHHHh#...",
-        "....#hhhh#....",
-        ".....####.....",
+        "...#hhh#..#####",
+        "..###.....#####",
     };
 
     private static readonly string[] ChantMask =
