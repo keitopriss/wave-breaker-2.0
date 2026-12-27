@@ -139,12 +139,12 @@ TextureImporter:
       name: valentine_idle_down_0
       rect:
         serializedVersion: 2
-        x: 9
-        y: 18
-        width: 32
-        height: 35
+        x: 4
+        y: 11
+        width: 40
+        height: 48
       alignment: 0
-      pivot: {x: 0.2812, y: 0.0571}
+      pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -161,12 +161,12 @@ TextureImporter:
       name: valentine_idle_down_1
       rect:
         serializedVersion: 2
-        x: 58
-        y: 18
-        width: 30
-        height: 34
+        x: 52
+        y: 10
+        width: 41
+        height: 49
       alignment: 0
-      pivot: {x: 0.2667, y: 0.0588}
+      pivot: {x: 0.4878, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -183,12 +183,12 @@ TextureImporter:
       name: valentine_idle_down_2
       rect:
         serializedVersion: 2
-        x: 105
-        y: 18
-        width: 32
-        height: 34
+        x: 101
+        y: 9
+        width: 40
+        height: 50
       alignment: 0
-      pivot: {x: 0.2812, y: 0.0588}
+      pivot: {x: 0.475, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -205,12 +205,12 @@ TextureImporter:
       name: valentine_idle_down_3
       rect:
         serializedVersion: 2
-        x: 153
-        y: 18
-        width: 32
-        height: 35
+        x: 149
+        y: 9
+        width: 40
+        height: 50
       alignment: 0
-      pivot: {x: 0.2812, y: 0.0571}
+      pivot: {x: 0.475, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -227,12 +227,12 @@ TextureImporter:
       name: valentine_idle_down_4
       rect:
         serializedVersion: 2
-        x: 201
-        y: 18
-        width: 32
-        height: 35
+        x: 196
+        y: 10
+        width: 41
+        height: 49
       alignment: 0
-      pivot: {x: 0.2812, y: 0.0571}
+      pivot: {x: 0.4878, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -249,12 +249,12 @@ TextureImporter:
       name: valentine_idle_down_5
       rect:
         serializedVersion: 2
-        x: 250
-        y: 18
-        width: 30
-        height: 34
+        x: 244
+        y: 11
+        width: 40
+        height: 48
       alignment: 0
-      pivot: {x: 0.2667, y: 0.0588}
+      pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -271,12 +271,12 @@ TextureImporter:
       name: valentine_idle_down_6
       rect:
         serializedVersion: 2
-        x: 297
-        y: 18
-        width: 32
-        height: 34
+        x: 292
+        y: 11
+        width: 40
+        height: 48
       alignment: 0
-      pivot: {x: 0.2812, y: 0.0588}
+      pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -293,12 +293,12 @@ TextureImporter:
       name: valentine_idle_down_7
       rect:
         serializedVersion: 2
-        x: 345
-        y: 18
-        width: 32
-        height: 35
+        x: 339
+        y: 11
+        width: 41
+        height: 48
       alignment: 0
-      pivot: {x: 0.2812, y: 0.0571}
+      pivot: {x: 0.5122, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []

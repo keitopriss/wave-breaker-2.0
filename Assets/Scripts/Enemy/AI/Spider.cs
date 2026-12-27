@@ -2,14 +2,14 @@ using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Grave Crawler: musuh merangkak yang mengejar player dan memutari batu/pilar
+/// Spider: musuh merangkak yang mengejar player dan memutari batu/pilar
 /// yang menghalangi, lalu mencakar dari jarak dekat (damage 10).
 /// Mati setelah 3 tembakan pistol. Sprite dan shadow dibuat prosedural oleh
-/// <see cref="GraveCrawlerArt"/>.
+/// <see cref="SpiderArt"/>.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(CircleCollider2D))]
-public class GraveCrawler : MonoBehaviour, IDamageable, IGhostTarget
+public class Spider : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
 {
     private enum State
     {
@@ -93,26 +93,26 @@ public class GraveCrawler : MonoBehaviour, IDamageable, IGhostTarget
     private Transform playerTransform;
     private Collider2D playerCollider;
 
-    /// <summary>Membuat Grave Crawler baru di posisi tertentu (dipakai spawner).</summary>
-    public static GraveCrawler Spawn(Vector2 position)
+    /// <summary>Membuat Spider baru di posisi tertentu (dipakai spawner).</summary>
+    public static Spider Spawn(Vector2 position)
     {
-        var go = new GameObject("GraveCrawler");
+        var go = new GameObject("Spider");
         go.transform.position = position;
-        return go.AddComponent<GraveCrawler>();
+        return go.AddComponent<Spider>();
     }
 
     /// <summary>Membuat boss/mini boss di posisi tertentu.</summary>
-    public static GraveCrawler SpawnBoss(Vector2 position, bool mini)
+    public static Spider SpawnBoss(Vector2 position, bool mini)
     {
         var go = new GameObject(mini ? "MiniBoss" : "Boss");
         go.transform.position = position;
 
-        var boss = go.AddComponent<GraveCrawler>();
+        var boss = go.AddComponent<Spider>();
         boss.ConfigureBoss(mini);
         return boss;
     }
 
-    /// <summary>Apakah ini boss (bukan crawler biasa).</summary>
+    /// <summary>Apakah ini boss (bukan spider biasa).</summary>
     public bool IsBoss => bossMode;
 
     /// <summary>Benar kalau masih hidup (dipakai arwah Valentine).</summary>
@@ -161,9 +161,9 @@ public class GraveCrawler : MonoBehaviour, IDamageable, IGhostTarget
     public string BossName => miniBoss ? "MINI BOSS" : "BOSS";
 
     /// <summary>Dipanggil sekali saat boss mati (dipakai BossSpawner/BossHud).</summary>
-    public event System.Action<GraveCrawler> BossDied;
+    public event System.Action<Spider> BossDied;
 
-    /// <summary>Ubah crawler ini menjadi boss dengan statistik dan ukuran berbeda.</summary>
+    /// <summary>Ubah spider ini menjadi boss dengan statistik dan ukuran berbeda.</summary>
     public void ConfigureBoss(bool mini)
     {
         bossMode = true;
@@ -262,7 +262,7 @@ public class GraveCrawler : MonoBehaviour, IDamageable, IGhostTarget
         shadowGo.transform.SetParent(transform, false);
         shadowGo.transform.localPosition = new Vector3(0f, 0.06f, 0f);
         shadowRenderer = shadowGo.AddComponent<SpriteRenderer>();
-        shadowRenderer.sprite = GraveCrawlerArt.Shadow;
+        shadowRenderer.sprite = SpiderArt.Shadow;
         shadowRenderer.sortingOrder = Mathf.Max(0, sortingOrder - 1);
         shadowRenderer.color = new Color(1f, 1f, 1f, 0.9f);
 
@@ -271,14 +271,14 @@ public class GraveCrawler : MonoBehaviour, IDamageable, IGhostTarget
         bodyGo.transform.localPosition = new Vector3(0f, BodyLocalY, 0f);
         bodyVisual = bodyGo.transform;
         bodyRenderer = bodyGo.AddComponent<SpriteRenderer>();
-        bodyRenderer.sprite = GraveCrawlerArt.WalkA;
+        bodyRenderer.sprite = SpiderArt.WalkA;
         bodyRenderer.sortingOrder = sortingOrder;
 
         var slashGo = new GameObject("Slash");
         slashGo.transform.SetParent(transform, false);
         slashGo.transform.localPosition = new Vector3(0.9f, 0.55f, 0f);
         slashRenderer = slashGo.AddComponent<SpriteRenderer>();
-        slashRenderer.sprite = GraveCrawlerArt.Slash;
+        slashRenderer.sprite = SpiderArt.Slash;
         slashRenderer.sortingOrder = sortingOrder + 1;
         slashRenderer.enabled = false;
     }
@@ -503,7 +503,7 @@ public class GraveCrawler : MonoBehaviour, IDamageable, IGhostTarget
         {
             RaycastHit2D hit = probeHits[i];
             if (hit.collider == null || hit.collider.isTrigger) continue;
-            if (hit.collider.attachedRigidbody != null) continue; // player / crawler lain / peluru
+            if (hit.collider.attachedRigidbody != null) continue; // player / spider lain / peluru
             if (hit.distance >= bestDistance) continue;
 
             bestDistance = hit.distance;
@@ -549,7 +549,7 @@ public class GraveCrawler : MonoBehaviour, IDamageable, IGhostTarget
         state = State.Windup;
         windupTimer = Mathf.Max(0.01f, windupTime);
         body.linearVelocity = Vector2.zero;
-        if (bodyRenderer != null) bodyRenderer.sprite = GraveCrawlerArt.Attack;
+        if (bodyRenderer != null) bodyRenderer.sprite = SpiderArt.Attack;
     }
 
     private void Strike()
@@ -572,13 +572,13 @@ public class GraveCrawler : MonoBehaviour, IDamageable, IGhostTarget
 
         if (flashTimer > 0f)
         {
-            bodyRenderer.sprite = GraveCrawlerArt.Flash;
+            bodyRenderer.sprite = SpiderArt.Flash;
             return;
         }
 
         if (state == State.Windup)
         {
-            bodyRenderer.sprite = GraveCrawlerArt.Attack;
+            bodyRenderer.sprite = SpiderArt.Attack;
             float offset = facingRight ? 0.16f * bodyScale : -0.16f * bodyScale;
             bodyVisual.localPosition = new Vector3(offset, bodyBaseY, 0f);
             return;
@@ -599,7 +599,7 @@ public class GraveCrawler : MonoBehaviour, IDamageable, IGhostTarget
             animFrame = 0;
         }
 
-        bodyRenderer.sprite = animFrame == 0 ? GraveCrawlerArt.WalkA : GraveCrawlerArt.WalkB;
+        bodyRenderer.sprite = animFrame == 0 ? SpiderArt.WalkA : SpiderArt.WalkB;
 
         float bob = walking ? Mathf.Abs(Mathf.Sin(Time.time * 9f)) * bodyBobAmount : 0f;
         bodyVisual.localPosition = new Vector3(0f, bodyBaseY + bob, 0f);
@@ -642,7 +642,7 @@ public class GraveCrawler : MonoBehaviour, IDamageable, IGhostTarget
         slashRoutine = null;
     }
 
-    /// <summary>Dipanggil peluru saat mengenai crawler.</summary>
+    /// <summary>Dipanggil peluru saat mengenai spider.</summary>
     public void TakeHit(int damage)
     {
         TakeHit(damage, false);
@@ -665,6 +665,30 @@ public class GraveCrawler : MonoBehaviour, IDamageable, IGhostTarget
 
         flashTimer = Mathf.Max(0.01f, flashTime);
         stunTimer = Mathf.Max(stunTimer, hitStunTime);
+    }
+
+    /// <summary>Renderer tubuh untuk tint merah efek bakar Scarlett.</summary>
+    public SpriteRenderer BurnRenderer => bodyRenderer;
+
+    /// <summary>
+    /// Damage bakar dari gelombang api Scarlett: kurangi HP tanpa flash/stun
+    /// supaya burn tidak mengunci musuh. Mati karena bakar = kill player biasa.
+    /// </summary>
+    public bool TakeBurnDamage(int damage)
+    {
+        if (state == State.Dead) return false;
+
+        lastHitFromGhost = false;
+        health -= Mathf.Max(1, damage);
+        CheckRage();
+
+        if (health <= 0)
+        {
+            Die();
+            return false;
+        }
+
+        return true;
     }
 
     private void Die()
@@ -767,7 +791,7 @@ public class GraveCrawler : MonoBehaviour, IDamageable, IGhostTarget
 
     private Vector2 GetCenter()
     {
-        // Posisi logis crawler (kaki). Jarak serang dihitung dari sini
+        // Posisi logis spider (kaki). Jarak serang dihitung dari sini
         // ke posisi player, bukan ke bounds collider yang offset.
         return transform.position;
     }
@@ -775,7 +799,7 @@ public class GraveCrawler : MonoBehaviour, IDamageable, IGhostTarget
     private Vector2 GetPlayerPoint()
     {
         // Titik kaki player: collider-nya memang dipasang di kaki.
-        // Dengan begitu jarak dihitung kaki-ke-kaki, sama seperti crawler.
+        // Dengan begitu jarak dihitung kaki-ke-kaki, sama seperti spider.
         if (playerCollider != null) return playerCollider.bounds.center;
         if (playerTransform != null) return (Vector2)playerTransform.position + new Vector2(0f, -0.62f);
         return GetCenter();

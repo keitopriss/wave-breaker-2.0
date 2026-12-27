@@ -139,12 +139,12 @@ TextureImporter:
       name: valentine_Jump_Right_Down_0
       rect:
         serializedVersion: 2
-        x: 10
-        y: 17
-        width: 29
-        height: 35
+        x: 0
+        y: 0
+        width: 48
+        height: 64
       alignment: 0
-      pivot: {x: 0.2414, y: 0.0571}
+      pivot: {x: 0.5, y: 0.0781}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -161,12 +161,12 @@ TextureImporter:
       name: valentine_Jump_Right_Down_1
       rect:
         serializedVersion: 2
-        x: 58
-        y: 18
-        width: 30
-        height: 29
+        x: 48
+        y: 0
+        width: 48
+        height: 64
       alignment: 0
-      pivot: {x: 0.2667, y: 0.0690}
+      pivot: {x: 0.5, y: 0.0781}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -183,12 +183,12 @@ TextureImporter:
       name: valentine_Jump_Right_Down_2
       rect:
         serializedVersion: 2
-        x: 106
-        y: 23
-        width: 29
-        height: 32
+        x: 96
+        y: 0
+        width: 48
+        height: 64
       alignment: 0
-      pivot: {x: 0.2759, y: 0.0625}
+      pivot: {x: 0.5, y: 0.0781}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -205,12 +205,12 @@ TextureImporter:
       name: valentine_Jump_Right_Down_3
       rect:
         serializedVersion: 2
-        x: 153
-        y: 30
-        width: 33
-        height: 33
+        x: 144
+        y: 0
+        width: 48
+        height: 64
       alignment: 0
-      pivot: {x: 0.2727, y: 0.0606}
+      pivot: {x: 0.5, y: 0.0781}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -227,12 +227,12 @@ TextureImporter:
       name: valentine_Jump_Right_Down_4
       rect:
         serializedVersion: 2
-        x: 202
-        y: 28
-        width: 29
-        height: 31
+        x: 192
+        y: 0
+        width: 48
+        height: 64
       alignment: 0
-      pivot: {x: 0.2759, y: 0.0645}
+      pivot: {x: 0.5, y: 0.0781}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -249,12 +249,12 @@ TextureImporter:
       name: valentine_Jump_Right_Down_5
       rect:
         serializedVersion: 2
-        x: 250
-        y: 22
-        width: 30
-        height: 33
+        x: 240
+        y: 0
+        width: 48
+        height: 64
       alignment: 0
-      pivot: {x: 0.2667, y: 0.0606}
+      pivot: {x: 0.5, y: 0.0781}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -271,12 +271,12 @@ TextureImporter:
       name: valentine_Jump_Right_Down_6
       rect:
         serializedVersion: 2
-        x: 298
-        y: 20
-        width: 30
-        height: 32
+        x: 288
+        y: 0
+        width: 48
+        height: 64
       alignment: 0
-      pivot: {x: 0.2667, y: 0.0625}
+      pivot: {x: 0.5, y: 0.0781}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -293,12 +293,12 @@ TextureImporter:
       name: valentine_Jump_Right_Down_7
       rect:
         serializedVersion: 2
-        x: 346
-        y: 17
-        width: 29
-        height: 32
+        x: 336
+        y: 0
+        width: 48
+        height: 64
       alignment: 0
-      pivot: {x: 0.2759, y: 0.0625}
+      pivot: {x: 0.5, y: 0.0781}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []

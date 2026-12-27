@@ -139,12 +139,12 @@ TextureImporter:
       name: valentine_Dash_right_Down_0
       rect:
         serializedVersion: 2
-        x: 8
-        y: 17
-        width: 29
-        height: 35
+        x: 4
+        y: 11
+        width: 37
+        height: 48
       alignment: 0
-      pivot: {x: 0.3103, y: 0.0571}
+      pivot: {x: 0.5405, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -161,12 +161,12 @@ TextureImporter:
       name: valentine_Dash_right_Down_1
       rect:
         serializedVersion: 2
-        x: 58
-        y: 18
-        width: 32
-        height: 32
+        x: 49
+        y: 10
+        width: 44
+        height: 49
       alignment: 0
-      pivot: {x: 0.2500, y: 0.0625}
+      pivot: {x: 0.5227, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -183,12 +183,12 @@ TextureImporter:
       name: valentine_Dash_right_Down_2
       rect:
         serializedVersion: 2
-        x: 107
-        y: 21
-        width: 34
-        height: 28
+        x: 97
+        y: 10
+        width: 44
+        height: 49
       alignment: 0
-      pivot: {x: 0.1765, y: 0.0714}
+      pivot: {x: 0.5227, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -205,12 +205,12 @@ TextureImporter:
       name: valentine_Dash_right_Down_3
       rect:
         serializedVersion: 2
-        x: 156
-        y: 21
-        width: 33
-        height: 28
+        x: 146
+        y: 10
+        width: 44
+        height: 49
       alignment: 0
-      pivot: {x: 0.1515, y: 0.0714}
+      pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -227,12 +227,12 @@ TextureImporter:
       name: valentine_Dash_right_Down_4
       rect:
         serializedVersion: 2
-        x: 202
-        y: 21
-        width: 35
-        height: 27
+        x: 193
+        y: 10
+        width: 44
+        height: 49
       alignment: 0
-      pivot: {x: 0.2000, y: 0.0741}
+      pivot: {x: 0.5227, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -249,12 +249,12 @@ TextureImporter:
       name: valentine_Dash_right_Down_5
       rect:
         serializedVersion: 2
-        x: 250
-        y: 19
-        width: 35
-        height: 29
+        x: 244
+        y: 10
+        width: 41
+        height: 49
       alignment: 0
-      pivot: {x: 0.2286, y: 0.0690}
+      pivot: {x: 0.4878, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -271,12 +271,12 @@ TextureImporter:
       name: valentine_Dash_right_Down_6
       rect:
         serializedVersion: 2
-        x: 299
-        y: 19
-        width: 33
-        height: 27
+        x: 292
+        y: 11
+        width: 40
+        height: 48
       alignment: 0
-      pivot: {x: 0.2727, y: 0.0741}
+      pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -293,12 +293,12 @@ TextureImporter:
       name: valentine_Dash_right_Down_7
       rect:
         serializedVersion: 2
-        x: 347
-        y: 18
-        width: 31
-        height: 32
+        x: 340
+        y: 10
+        width: 37
+        height: 49
       alignment: 0
-      pivot: {x: 0.2581, y: 0.0625}
+      pivot: {x: 0.5405, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []

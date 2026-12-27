@@ -260,6 +260,7 @@ MonoBehaviour:
   sortingOrder: 500
   jakePortrait: {fileID: 9128384846270689552, guid: 0428a278035080243b178a02d2195ac3, type: 3}
   valentinePortrait: {fileID: -2285020585089818220, guid: 4a1631d51a875c8525a9e2d37bc27155, type: 3}
+  scarlettPortrait: {fileID: -2285020585089818220, guid: 8d77de47f3a6405baed208d4401f80a8, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -10,7 +10,7 @@ using UnityEngine;
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(CircleCollider2D))]
-public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
+public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
 {
     private enum State
     {
@@ -105,7 +105,7 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
     private readonly RaycastHit2D[] probeHits = new RaycastHit2D[8];
     private ContactFilter2D probeFilter;
 
-    // Hindari rintangan (pola sama seperti Grave Crawler)
+    // Hindari rintangan (pola sama seperti Spider)
     private Vector2 contactNormal;
     private bool hasContactNormal;
     private int avoidSign;
@@ -401,7 +401,7 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
     /// <summary>
     /// Arah gerak akhir: lurus ke player kalau bersih, memutar ke sisi yang lega
     /// kalau ada batu/pilar/dinding di depan, dan menyusuri permukaan kalau badan
-    /// masih menempel penghalang. Pola sama seperti Grave Crawler.
+    /// masih menempel penghalang. Pola sama seperti Spider.
     /// </summary>
     private Vector2 ComputeSteer(Vector2 desired)
     {
@@ -833,6 +833,29 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget
 
         flashTimer = Mathf.Max(0.01f, flashTime);
         stunTimer = Mathf.Max(stunTimer, hitStunTime);
+    }
+
+    /// <summary>Renderer tubuh untuk tint merah efek bakar Scarlett.</summary>
+    public SpriteRenderer BurnRenderer => bodyRenderer;
+
+    /// <summary>
+    /// Damage bakar dari gelombang api Scarlett: kurangi HP tanpa flash/stun
+    /// supaya burn tidak mengunci musuh. Mati karena bakar = kill player biasa.
+    /// </summary>
+    public bool TakeBurnDamage(int damage)
+    {
+        if (state == State.Dead) return false;
+
+        lastHitFromGhost = false;
+        health -= Mathf.Max(1, damage);
+
+        if (health <= 0)
+        {
+            Die();
+            return false;
+        }
+
+        return true;
     }
 
     private void Die()

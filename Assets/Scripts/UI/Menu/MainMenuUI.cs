@@ -45,6 +45,10 @@ public class MainMenuUI : MonoBehaviour
              "Dipakai untuk potret besar dan ikon Valentine di menu.")]
     [SerializeField] private Sprite valentinePortrait;
 
+    [Tooltip("Sprite Scarlett (scarlett_idle_down_0) dari Resources/Scarlett. " +
+             "Kalau kosong, menu memuatnya otomatis dari Resources saat Play.")]
+    [SerializeField] private Sprite scarlettPortrait;
+
     private const int PanelWidth = 360;
     private const int PanelHeight = 200;
 
@@ -70,6 +74,15 @@ public class MainMenuUI : MonoBehaviour
     private const int PortraitHeight = 96;
     private const int IconHeight = 13;
 
+    // Preview besar senjata terpilih di layar Pilih Senjata (sebelah kiri
+    // potret karakter). 84x60 px = tiap piksel sprite senjata jadi 3x3 px.
+    private const int WeaponPreviewCenterX = 190;
+    private const int WeaponPreviewCenterY = 112;
+    private const float WeaponPreviewWidth = 84f;
+    private const float WeaponPreviewHeight = 60f;
+    private const float WeaponIconMaxWidth = 18f;
+    private const float WeaponIconMaxHeight = 14f;
+
     private const int BarHeight = 30;
     private const int NavButtonWidth = 84;
     private const int NavButtonHeight = 16;
@@ -83,18 +96,18 @@ public class MainMenuUI : MonoBehaviour
     private const float CoinFlashTime = 0.3f;
 
     private static readonly string[] TitleLabels = { "MULAI", "CARA MAIN", "KELUAR" };
-    private static readonly string[] CharacterNames = { "JAKE", "VALENTINE", "RANGER" };
+    private static readonly string[] CharacterNames = { "JAKE", "VALENTINE", "SCARLETT" };
     private static readonly string[] WeaponNames = { "PISTOL", "SHOTGUN", "RIFLE" };
 
     /// <summary>Harga koin. 0 = gratis/bawaan, -1 = belum tersedia.</summary>
-    private static readonly int[] CharacterPrices = { 0, 2000, -1 };
+    private static readonly int[] CharacterPrices = { 0, 2000, 2500 };
     private static readonly int[] WeaponPrices = { 0, 1000, 1500 };
 
     private static readonly string[][] CharacterInfo =
     {
         new[] { "TANPA SKILL" },
         new[] { "ARWAH PENYERANG" },
-        new string[0]
+        new[] { "GELOMBANG API TIAP TEMBAKAN KE-3", "BAKAR 3 DAMAGE PER DETIK SELAMA 3 DETIK" }
     };
 
     // 4 baris stats seragam untuk semua senjata (tanpa baris trait), angka
@@ -152,7 +165,8 @@ public class MainMenuUI : MonoBehaviour
             "VALENTINE 2000 = ARWAH PENYERANG",
             "SETIAP KILL KAMU MEMUNCULKAN ARWAH",
             "MAKS 6 ARWAH / BOSS KEBAL ARWAH",
-            "RANGER = SEGERA HADIR",
+            "SCARLETT 2500 = GELOMBANG API",
+            "TIAP TEMBAKAN KE-3 / BAKAR 3 DAMAGE PER DETIK",
             "PISTOL GRATIS = MAX AMMO 6",
             "SHOTGUN 1000 = MAX AMMO 4 / 6 PELURU SEBAR",
             "RIFLE 1500 = MAX AMMO 15 / TEMBAK CEPAT",
@@ -162,7 +176,7 @@ public class MainMenuUI : MonoBehaviour
         new[]
         {
             "#MUSUH",
-            "GRAVE CRAWLER FASE 1+ = KEJAR DAN CAKAR",
+            "SPIDER FASE 1+ = KEJAR DAN CAKAR",
             "HEX CASTER FASE 2+ = JAGA JARAK / TEMBAK 3 ARAH",
             "LEMGO FASE 3+ = TANK SERUDUKAN DAN HENTAK",
             "GHOST FASE 4+ = HILANG LALU MENEBAS",
@@ -198,7 +212,18 @@ public class MainMenuUI : MonoBehaviour
     private SpriteRenderer portraitRenderer;
 
     private SpriteRenderer[] characterIcons;
+    private SpriteRenderer[] weaponIcons;
+    private SpriteRenderer weaponPreviewRenderer;
     private PixelSurface surface;
+
+    // Potret Scarlett cadangan dari Resources kalau field scene belum diisi.
+    private Sprite scarlettFallback;
+    private bool scarlettFallbackTried;
+
+    // Sprite senjata asli (side) dari Resources/Weapon, sama dengan yang
+    // dipegang player saat run.
+    private Sprite[] weaponSprites;
+    private bool weaponSpritesTried;
 
     private MenuScreen screen = MenuScreen.Title;
     private bool[] characterUnlocked;
@@ -305,6 +330,19 @@ public class MainMenuUI : MonoBehaviour
             characterIcons[i] = CreateRenderer("CharacterIcon" + i, sortingOrder + 2, content.transform);
             characterIcons[i].enabled = false;
         }
+
+        // Ikon mini tiap senjata di lingkaran pilihan (sprite senjata asli).
+        weaponIcons = new SpriteRenderer[WeaponNames.Length];
+        for (int i = 0; i < weaponIcons.Length; i++)
+        {
+            weaponIcons[i] = CreateRenderer("WeaponIcon" + i, sortingOrder + 2, content.transform);
+            weaponIcons[i].enabled = false;
+        }
+
+        // Preview besar senjata terpilih, memakai sprite yang sama dengan
+        // senjata di tangan player.
+        weaponPreviewRenderer = CreateRenderer("WeaponPreview", sortingOrder + 1, content.transform);
+        weaponPreviewRenderer.enabled = false;
     }
 
     private SpriteRenderer CreateRenderer(string name, int order, Transform parent)
@@ -821,11 +859,18 @@ public class MainMenuUI : MonoBehaviour
         panelRenderer.color = panelColor;
 
         if (portraitRenderer != null) SetRendererAlpha(portraitRenderer, alpha);
+        if (weaponPreviewRenderer != null) SetRendererAlpha(weaponPreviewRenderer, alpha);
 
         if (characterIcons != null)
         {
             for (int i = 0; i < characterIcons.Length; i++)
                 SetRendererAlpha(characterIcons[i], alpha);
+        }
+
+        if (weaponIcons != null)
+        {
+            for (int i = 0; i < weaponIcons.Length; i++)
+                SetRendererAlpha(weaponIcons[i], alpha);
         }
 
         if (content != null)
@@ -1376,8 +1421,12 @@ public class MainMenuUI : MonoBehaviour
             return;
         }
 
-        // Ikon Jake/Valentine digambar oleh SpriteRenderer asli.
-        if (characters && (jakePortrait != null || valentinePortrait != null)) return;
+        // Ikon Jake/Valentine/Scarlett digambar oleh SpriteRenderer asli.
+        if (characters && (jakePortrait != null || valentinePortrait != null || ResolveScarlettPortrait() != null)) return;
+
+        // Ikon senjata memakai sprite senjata asli (sama dengan di tangan
+        // player), digambar oleh SpriteRenderer di UpdatePortrait.
+        if (!characters && WeaponSpriteFor(variant) != null) return;
 
         // Skala ikon mengikuti radius lingkaran supaya tidak terpotong
         // setelah ukuran menu dikompakkan.
@@ -1596,8 +1645,8 @@ public class MainMenuUI : MonoBehaviour
              characterIndex >= 0 && characterIndex < characterUnlocked.Length &&
              characterUnlocked[characterIndex]);
 
-        bool showIcons = screen == MenuScreen.Character &&
-            (jakePortrait != null || valentinePortrait != null);
+        bool showCharacterIcons = screen == MenuScreen.Character &&
+            (jakePortrait != null || valentinePortrait != null || ResolveScarlettPortrait() != null);
 
         if (portraitRenderer != null)
         {
@@ -1617,29 +1666,69 @@ public class MainMenuUI : MonoBehaviour
             }
         }
 
-        if (characterIcons == null) return;
-
-        for (int i = 0; i < characterIcons.Length; i++)
+        if (characterIcons != null)
         {
-            Sprite icon = PortraitSpriteFor(i);
-            bool show = showIcons && icon != null &&
-                i < characterUnlocked.Length && characterUnlocked[i];
-            if (!show)
+            for (int i = 0; i < characterIcons.Length; i++)
             {
-                characterIcons[i].enabled = false;
-                continue;
-            }
+                Sprite icon = PortraitSpriteFor(i);
+                bool show = showCharacterIcons && icon != null &&
+                    i < characterUnlocked.Length && characterUnlocked[i];
+                if (!show)
+                {
+                    characterIcons[i].enabled = false;
+                    continue;
+                }
 
-            PlaceSprite(characterIcons[i], icon, sortingOrder + 2,
-                CircleX(i), CircleCenterY, IconHeight);
+                PlaceSprite(characterIcons[i], icon, sortingOrder + 2,
+                    CircleX(i), CircleCenterY, IconHeight);
+            }
+        }
+
+        // Ikon senjata di lingkaran pilihan memakai sprite senjata asli,
+        // sama dengan yang dipegang player saat run.
+        if (weaponIcons != null)
+        {
+            for (int i = 0; i < weaponIcons.Length; i++)
+            {
+                Sprite icon = WeaponSpriteFor(i);
+                bool show = screen == MenuScreen.Weapon && icon != null &&
+                    i < weaponUnlocked.Length && weaponUnlocked[i];
+                if (!show)
+                {
+                    weaponIcons[i].enabled = false;
+                    continue;
+                }
+
+                PlaceSpriteFitted(weaponIcons[i], icon, sortingOrder + 2,
+                    CircleX(i), CircleCenterY, WeaponIconMaxWidth, WeaponIconMaxHeight);
+            }
+        }
+
+        // Preview besar senjata terpilih di layar Pilih Senjata (tetap
+        // tampil walau senjata masih terkunci, supaya bentuknya bisa dilihat
+        // sebelum dibeli).
+        if (weaponPreviewRenderer != null)
+        {
+            Sprite weapon = screen == MenuScreen.Weapon ? WeaponSpriteFor(weaponIndex) : null;
+            if (weapon == null)
+            {
+                weaponPreviewRenderer.enabled = false;
+            }
+            else
+            {
+                int bob = Mathf.RoundToInt(Mathf.Sin(clock * 2.2f + 1.1f) * 1.2f);
+                PlaceSpriteFitted(weaponPreviewRenderer, weapon, sortingOrder + 1,
+                    WeaponPreviewCenterX, WeaponPreviewCenterY + bob,
+                    WeaponPreviewWidth, WeaponPreviewHeight);
+            }
         }
 
         if (!selectionScreen && portraitRenderer != null) portraitRenderer.enabled = false;
     }
 
     /// <summary>
-    /// Sprite potret per karakter. Valentine (indeks 1) memakai art sendiri;
-    /// selain itu fallback ke potret Jake.
+    /// Sprite potret per karakter. Valentine (indeks 1) dan Scarlett (indeks 2)
+    /// memakai art masing-masing; selain itu fallback ke potret Jake.
     /// </summary>
     private Sprite PortraitSpriteFor(int characterIdx)
     {
@@ -1647,7 +1736,42 @@ public class MainMenuUI : MonoBehaviour
             valentinePortrait != null)
             return valentinePortrait;
 
+        if (characterIdx == WaveBreakerBootstrap.ScarlettIndex)
+        {
+            Sprite scarlett = ResolveScarlettPortrait();
+            if (scarlett != null) return scarlett;
+        }
+
         return jakePortrait;
+    }
+
+    /// <summary>
+    /// Potret Scarlett: pakai field scene kalau sudah diisi Setup Main Menu;
+    /// kalau belum, muat sprite idle dari Resources/Scarlett (lalu
+    /// Resources/Menu/scarlett_title sebagai cadangan).
+    /// </summary>
+    private Sprite ResolveScarlettPortrait()
+    {
+        if (scarlettPortrait != null) return scarlettPortrait;
+        if (scarlettFallbackTried) return scarlettFallback;
+
+        scarlettFallbackTried = true;
+
+        Sprite[] sprites = Resources.LoadAll<Sprite>("Scarlett");
+        for (int i = 0; i < sprites.Length; i++)
+        {
+            Sprite sprite = sprites[i];
+            if (sprite != null && sprite.name == "scarlett_idle_down_0")
+            {
+                scarlettFallback = sprite;
+                break;
+            }
+        }
+
+        if (scarlettFallback == null)
+            scarlettFallback = Resources.Load<Sprite>("Menu/scarlett_title");
+
+        return scarlettFallback;
     }
 
     /// <summary>
@@ -1674,6 +1798,81 @@ public class MainMenuUI : MonoBehaviour
         renderer.transform.localScale = new Vector3(scale, scale, 1f);
         renderer.transform.localPosition = center - sprite.bounds.center * scale;
         renderer.enabled = true;
+    }
+
+    /// <summary>
+    /// Menaruh sprite (mis. senjata) tepat di tengah posisi piksel surface,
+    /// diskalakan seragam supaya muat di dalam kotak maxPixelWidth x
+    /// maxPixelHeight. Pivot gagang dikoreksi lewat bounds.center.
+    /// </summary>
+    private void PlaceSpriteFitted(SpriteRenderer renderer, Sprite sprite, int order,
+        int px, int py, float maxPixelWidth, float maxPixelHeight)
+    {
+        if (renderer == null) return;
+
+        if (sprite == null)
+        {
+            renderer.enabled = false;
+            return;
+        }
+
+        float spriteWidth = sprite.bounds.size.x;
+        float spriteHeight = sprite.bounds.size.y;
+        if (spriteWidth <= 0.0001f || spriteHeight <= 0.0001f)
+        {
+            renderer.enabled = false;
+            return;
+        }
+
+        float fit = Mathf.Min(maxPixelWidth / spriteWidth, maxPixelHeight / spriteHeight);
+        float scale = fit / pixelsPerUnit;
+        Vector3 center = SurfaceToLocal(px, py);
+
+        renderer.sprite = sprite;
+        renderer.sortingOrder = order;
+        renderer.transform.localScale = new Vector3(scale, scale, 1f);
+        renderer.transform.localPosition = center - sprite.bounds.center * scale;
+        renderer.enabled = true;
+    }
+
+    /// <summary>
+    /// Sprite senjata asli (side) untuk indeks 0 pistol, 1 shotgun, 2 rifle.
+    /// Dimuat dari Resources/Weapon, sumber yang sama dengan
+    /// WeaponController.ApplyLoadout saat run.
+    /// </summary>
+    private Sprite WeaponSpriteFor(int index)
+    {
+        if (index < 0 || index >= WeaponNames.Length) return null;
+
+        LoadWeaponSprites();
+        return weaponSprites != null && index < weaponSprites.Length
+            ? weaponSprites[index]
+            : null;
+    }
+
+    private void LoadWeaponSprites()
+    {
+        if (weaponSpritesTried) return;
+        weaponSpritesTried = true;
+
+        weaponSprites = new Sprite[WeaponNames.Length];
+
+        string[] sideNames = { "pistol_side", "shotgun_side", "rifle_side" };
+
+        Sprite[] sprites = Resources.LoadAll<Sprite>("Weapon");
+        for (int i = 0; i < sprites.Length; i++)
+        {
+            Sprite sprite = sprites[i];
+            if (sprite == null) continue;
+
+            string name = sprite.name;
+            for (int w = 0; w < weaponSprites.Length; w++)
+            {
+                if (weaponSprites[w] != null) continue;
+                if (name.StartsWith(sideNames[w]))
+                    weaponSprites[w] = sprite;
+            }
+        }
     }
 
     // ------------------------------------------------------------------

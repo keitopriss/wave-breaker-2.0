@@ -9,7 +9,7 @@ public class BossSpawner : MonoBehaviour
     public static BossSpawner Instance { get; private set; }
 
     /// <summary>Boss yang sedang hidup (null kalau tidak ada).</summary>
-    public static GraveCrawler ActiveBoss => Instance != null ? Instance.active : null;
+    public static Spider ActiveBoss => Instance != null ? Instance.active : null;
 
     [Header("Fase Boss")]
     [SerializeField, Min(1)] private int miniBossPhase = 5;
@@ -18,7 +18,7 @@ public class BossSpawner : MonoBehaviour
     [Header("Spawn")]
     [SerializeField, Min(4f)] private float spawnDistance = 9f;
 
-    private GraveCrawler active;
+    private Spider active;
     private bool finalBoss;
     private bool spawnedMini;
     private bool spawnedBoss;
@@ -64,13 +64,13 @@ public class BossSpawner : MonoBehaviour
 
         finalBoss = mini;
 
-        active = GraveCrawler.SpawnBoss(PickSpawnPoint(), mini);
+        active = Spider.SpawnBoss(PickSpawnPoint(), mini);
         active.BossDied += OnBossDied;
 
         if (progress != null) progress.SetPhaseTimerPaused(true);
     }
 
-    private void OnBossDied(GraveCrawler boss)
+    private void OnBossDied(Spider boss)
     {
         if (boss != active) return;
 

@@ -139,12 +139,12 @@ TextureImporter:
       name: valentine_death_normal_down_0
       rect:
         serializedVersion: 2
-        x: 12
-        y: 18
-        width: 24
-        height: 32
+        x: 4
+        y: 10
+        width: 41
+        height: 49
       alignment: 0
-      pivot: {x: 0.2500, y: 0.0625}
+      pivot: {x: 0.4878, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -161,12 +161,12 @@ TextureImporter:
       name: valentine_death_normal_down_1
       rect:
         serializedVersion: 2
-        x: 60
-        y: 17
-        width: 26
-        height: 31
+        x: 52
+        y: 10
+        width: 41
+        height: 49
       alignment: 0
-      pivot: {x: 0.1538, y: 0.0645}
+      pivot: {x: 0.4878, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -183,12 +183,12 @@ TextureImporter:
       name: valentine_death_normal_down_2
       rect:
         serializedVersion: 2
-        x: 110
-        y: 16
-        width: 22
-        height: 28
+        x: 100
+        y: 10
+        width: 41
+        height: 49
       alignment: 0
-      pivot: {x: 0.1818, y: 0.0714}
+      pivot: {x: 0.4878, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -205,12 +205,12 @@ TextureImporter:
       name: valentine_death_normal_down_3
       rect:
         serializedVersion: 2
-        x: 158
-        y: 17
-        width: 22
-        height: 27
+        x: 148
+        y: 11
+        width: 41
+        height: 48
       alignment: 0
-      pivot: {x: 0.1818, y: 0.0741}
+      pivot: {x: 0.4878, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -227,12 +227,12 @@ TextureImporter:
       name: valentine_death_normal_down_4
       rect:
         serializedVersion: 2
-        x: 206
-        y: 16
-        width: 22
-        height: 25
+        x: 196
+        y: 11
+        width: 41
+        height: 48
       alignment: 0
-      pivot: {x: 0.1818, y: 0.0800}
+      pivot: {x: 0.4878, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -249,12 +249,12 @@ TextureImporter:
       name: valentine_death_normal_down_5
       rect:
         serializedVersion: 2
-        x: 252
-        y: 15
-        width: 26
-        height: 24
+        x: 244
+        y: 11
+        width: 41
+        height: 48
       alignment: 0
-      pivot: {x: 0.1538, y: 0.0833}
+      pivot: {x: 0.4878, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -271,12 +271,12 @@ TextureImporter:
       name: valentine_death_normal_down_6
       rect:
         serializedVersion: 2
-        x: 300
-        y: 2
-        width: 26
+        x: 290
+        y: 33
+        width: 43
         height: 26
       alignment: 0
-      pivot: {x: 0.1538, y: 0.0769}
+      pivot: {x: 0.5116, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -293,12 +293,12 @@ TextureImporter:
       name: valentine_death_normal_down_7
       rect:
         serializedVersion: 2
-        x: 348
-        y: 2
-        width: 26
-        height: 26
+        x: 338
+        y: 34
+        width: 43
+        height: 25
       alignment: 0
-      pivot: {x: 0.1538, y: 0.0769}
+      pivot: {x: 0.5116, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []

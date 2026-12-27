@@ -65,8 +65,8 @@ public class EnemyProjectile : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        // Jangan kena boss/crawler/hex caster lain.
-        if (other.GetComponentInParent<GraveCrawler>() != null) return;
+        // Jangan kena boss/spider/hex caster lain.
+        if (other.GetComponentInParent<Spider>() != null) return;
         if (other.GetComponentInParent<HexCaster>() != null) return;
 
         var player = other.GetComponentInParent<PlayerHealth>();

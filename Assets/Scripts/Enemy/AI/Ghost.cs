@@ -9,7 +9,7 @@ using UnityEngine;
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(CircleCollider2D))]
-public class Ghost : MonoBehaviour, IDamageable, IGhostTarget
+public class Ghost : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
 {
     private enum State
     {
@@ -468,6 +468,29 @@ public class Ghost : MonoBehaviour, IDamageable, IGhostTarget
 
         flashTimer = Mathf.Max(0.01f, flashTime);
         stunTimer = Mathf.Max(stunTimer, hitStunTime);
+    }
+
+    /// <summary>Renderer tubuh untuk tint merah efek bakar Scarlett.</summary>
+    public SpriteRenderer BurnRenderer => bodyRenderer;
+
+    /// <summary>
+    /// Damage bakar dari gelombang api Scarlett: kurangi HP tanpa flash/stun
+    /// supaya burn tidak mengunci musuh. Mati karena bakar = kill player biasa.
+    /// </summary>
+    public bool TakeBurnDamage(int damage)
+    {
+        if (state == State.Dead) return false;
+
+        lastHitFromGhost = false;
+        health -= Mathf.Max(1, damage);
+
+        if (health <= 0)
+        {
+            Die();
+            return false;
+        }
+
+        return true;
     }
 
     private void Die()

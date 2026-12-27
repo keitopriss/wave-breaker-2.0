@@ -6,7 +6,7 @@ using UnityEngine;
 /// </summary>
 public class BossRangedAttack : MonoBehaviour
 {
-    private GraveCrawler boss;
+    private Spider boss;
     private PlayerHealth player;
 
     private float fireInterval = 2.4f;
@@ -18,7 +18,7 @@ public class BossRangedAttack : MonoBehaviour
 
     private bool configured;
 
-    public void Configure(GraveCrawler owner, bool mini)
+    public void Configure(Spider owner, bool mini)
     {
         boss = owner;
         fireInterval = mini ? 2.6f : 2.1f;

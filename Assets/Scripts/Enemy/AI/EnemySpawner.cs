@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Spawner Grave Crawler. Memakai titik spawn ArenaManager kalau ada,
+/// Spawner Spider. Memakai titik spawn ArenaManager kalau ada,
 /// lalu menambah jumlah musuh mengikuti fase run.
 /// </summary>
 public class EnemySpawner : MonoBehaviour
@@ -43,7 +43,7 @@ public class EnemySpawner : MonoBehaviour
     [SerializeField, Min(1)] private int ghostMaxAliveEarly = 1;
     [SerializeField, Min(1)] private int ghostMaxAliveLate = 2;
 
-    private readonly List<GraveCrawler> alive = new List<GraveCrawler>();
+    private readonly List<Spider> alive = new List<Spider>();
     private readonly List<HexCaster> hexAlive = new List<HexCaster>();
     private readonly List<Lemgo> lemgoAlive = new List<Lemgo>();
     private readonly List<Ghost> ghostAlive = new List<Ghost>();
@@ -188,7 +188,7 @@ public class EnemySpawner : MonoBehaviour
             return;
         }
 
-        alive.Add(GraveCrawler.Spawn(position));
+        alive.Add(Spider.Spawn(position));
     }
 
     /// <summary>Hex Caster mulai muncul di fase 2, dibatasi jumlahnya.</summary>

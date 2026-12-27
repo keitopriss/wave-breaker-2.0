@@ -79,7 +79,7 @@ public class PlayerHealth : MonoBehaviour
     }
 
     /// <summary>
-    /// Damage dari musuh. Punya jeda kebal singkat supaya beberapa crawler
+    /// Damage dari musuh. Punya jeda kebal singkat supaya beberapa spider
     /// tidak menguras HP dalam satu frame. Damage debug F2 tetap lewat TakeDamage.
     /// </summary>
     public bool TakeHit(float amount)

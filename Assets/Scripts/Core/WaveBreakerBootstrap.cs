@@ -15,6 +15,9 @@ public static class WaveBreakerBootstrap
     /// <summary>Indeks karakter Valentine di menu (0 = Jake, 1 = Valentine).</summary>
     public const int ValentineIndex = 1;
 
+    /// <summary>Indeks karakter Scarlett di menu (2 = Scarlett).</summary>
+    public const int ScarlettIndex = 2;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void RegisterSceneHook()
     {
@@ -57,6 +60,24 @@ public static class WaveBreakerBootstrap
 
             if (player.GetComponent<ValentineSkin>() == null)
                 player.AddComponent<ValentineSkin>();
+        }
+        else if (LoadoutSelection.CharacterIndex == ScarlettIndex)
+        {
+            // Scarlett: gelombang api tiap tembakan ke-3 + model & animasi khusus.
+            if (player.GetComponent<ScarlettSkill>() == null)
+                player.AddComponent<ScarlettSkill>();
+
+            // Clip + AnimatorOverrideController khusus Scarlett (dibuat oleh
+            // ScarlettAnimSetup di Editor). Kalau asetnya belum ada, PlayerSkin
+            // tetap memetakan sprite Jake ke sprite Scarlett sebagai cadangan.
+            var scarlettController = Resources.Load<RuntimeAnimatorController>("Scarlett/ScarlettPlayer");
+            var animator = player.GetComponent<Animator>();
+            if (animator != null && scarlettController != null)
+                animator.runtimeAnimatorController = scarlettController;
+
+            var skin = player.GetComponent<PlayerSkin>();
+            if (skin == null) skin = player.AddComponent<PlayerSkin>();
+            skin.Configure("Scarlett", "scarlett_");
         }
 
         var cam = Camera.main;

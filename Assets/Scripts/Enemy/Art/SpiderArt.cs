@@ -1,11 +1,11 @@
 using UnityEngine;
 
 /// <summary>
-/// Sprite pixel prosedural untuk Grave Crawler.
+/// Sprite pixel prosedural untuk Spider.
 /// Semua frame digambar dari pola teks, jadi tidak butuh aset/import sprite.
 /// Baris pertama pola adalah baris paling bawah (sesuai PixelSurface).
 /// </summary>
-public static class GraveCrawlerArt
+public static class SpiderArt
 {
     public const int Width = 22;
     public const int Height = 16;
@@ -32,12 +32,12 @@ public static class GraveCrawlerArt
         if (walkA != null && walkB != null && attack != null &&
             flash != null && shadow != null && slash != null) return;
 
-        walkA = BuildCreature(WalkAMask, "GraveCrawler_WalkA", false);
-        walkB = BuildCreature(WalkBMask, "GraveCrawler_WalkB", false);
-        attack = BuildCreature(AttackMask, "GraveCrawler_Attack", false);
-        flash = BuildCreature(WalkAMask, "GraveCrawler_Flash", true);
-        shadow = BuildSolid(ShadowMask, new Color32(0, 0, 0, 110), "GraveCrawler_Shadow");
-        slash = BuildSolid(SlashMask, new Color32(255, 248, 226, 235), "GraveCrawler_Slash");
+        walkA = BuildCreature(WalkAMask, "Spider_WalkA", false);
+        walkB = BuildCreature(WalkBMask, "Spider_WalkB", false);
+        attack = BuildCreature(AttackMask, "Spider_Attack", false);
+        flash = BuildCreature(WalkAMask, "Spider_Flash", true);
+        shadow = BuildSolid(ShadowMask, new Color32(0, 0, 0, 110), "Spider_Shadow");
+        slash = BuildSolid(SlashMask, new Color32(255, 248, 226, 235), "Spider_Slash");
     }
 
     private static Sprite BuildCreature(string[] mask, string name, bool solidWhite)

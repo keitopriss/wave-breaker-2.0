@@ -19,7 +19,7 @@ public class BossHud : MonoBehaviour
     private Texture2D texture;
     private Sprite sprite;
 
-    private GraveCrawler lastBoss;
+    private Spider lastBoss;
     private int lastHealth = -1;
 
     private void Awake()
@@ -65,7 +65,7 @@ public class BossHud : MonoBehaviour
         renderer.transform.localPosition = new Vector3(0f, top - 2.6f, 1f);
     }
 
-    private void Draw(GraveCrawler boss)
+    private void Draw(Spider boss)
     {
         int totalHeight = barHeight + 17;
         var surface = new PixelSurface(barWidth, totalHeight);

@@ -1,0 +1,340 @@
+fileFormatVersion: 2
+guid: 22554da8a2c8498c8655be2f9e3c3d74
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4068447547218632645
+    second: scarlett_death_normal_down_0
+  - first:
+      213: -6581371158400820125
+    second: scarlett_death_normal_down_1
+  - first:
+      213: -4504931300338787944
+    second: scarlett_death_normal_down_2
+  - first:
+      213: -4421313753955368640
+    second: scarlett_death_normal_down_3
+  - first:
+      213: -9031802802846418247
+    second: scarlett_death_normal_down_4
+  - first:
+      213: -1838216839250959627
+    second: scarlett_death_normal_down_5
+  - first:
+      213: -4770772232822407593
+    second: scarlett_death_normal_down_6
+  - first:
+      213: -660788377411840394
+    second: scarlett_death_normal_down_7
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: scarlett_death_normal_down_0
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 18
+        width: 33
+        height: 41
+      alignment: 0
+      pivot: {x: 0.4545, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fad42e4697d4da99168c8a6194087410
+      internalID: 4068447547218632645
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: scarlett_death_normal_down_1
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 19
+        width: 35
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5143, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2645553d48f2e9355ec9d382a4ec02d8
+      internalID: -6581371158400820125
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: scarlett_death_normal_down_2
+      rect:
+        serializedVersion: 2
+        x: 100
+        y: 21
+        width: 37
+        height: 38
+      alignment: 0
+      pivot: {x: 0.5405, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dca799d06380cff12079c12305739532
+      internalID: -4504931300338787944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: scarlett_death_normal_down_3
+      rect:
+        serializedVersion: 2
+        x: 148
+        y: 24
+        width: 39
+        height: 35
+      alignment: 0
+      pivot: {x: 0.5128, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2def5e9f3994f35acad9256ead0d2c61
+      internalID: -4421313753955368640
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: scarlett_death_normal_down_4
+      rect:
+        serializedVersion: 2
+        x: 195
+        y: 28
+        width: 39
+        height: 31
+      alignment: 0
+      pivot: {x: 0.5385, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70e6bf16ca3e4441ff1398c9fab2e321
+      internalID: -9031802802846418247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: scarlett_death_normal_down_5
+      rect:
+        serializedVersion: 2
+        x: 242
+        y: 32
+        width: 40
+        height: 27
+      alignment: 0
+      pivot: {x: 0.55, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d72756794c233357d6f1a3cd52e9855d
+      internalID: -1838216839250959627
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: scarlett_death_normal_down_6
+      rect:
+        serializedVersion: 2
+        x: 289
+        y: 44
+        width: 45
+        height: 15
+      alignment: 0
+      pivot: {x: 0.5111, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 807c1be9fe39939047c68eebc4782058
+      internalID: -4770772232822407593
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: scarlett_death_normal_down_7
+      rect:
+        serializedVersion: 2
+        x: 337
+        y: 45
+        width: 45
+        height: 14
+      alignment: 0
+      pivot: {x: 0.5111, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e04d736954d013a650ce2ea83ae59a46
+      internalID: -660788377411840394
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      scarlett_death_normal_down_0: 4068447547218632645
+      scarlett_death_normal_down_1: -6581371158400820125
+      scarlett_death_normal_down_2: -4504931300338787944
+      scarlett_death_normal_down_3: -4421313753955368640
+      scarlett_death_normal_down_4: -9031802802846418247
+      scarlett_death_normal_down_5: -1838216839250959627
+      scarlett_death_normal_down_6: -4770772232822407593
+      scarlett_death_normal_down_7: -660788377411840394
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

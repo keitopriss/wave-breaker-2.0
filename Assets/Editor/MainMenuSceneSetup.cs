@@ -21,6 +21,8 @@ public static class MainMenuSceneSetup
     private const string JakeSpriteName = "idle_down_0";
     private const string ValentineSpritePath = "Assets/Resources/Valentine/valentine_idle_down.png";
     private const string ValentineSpriteName = "valentine_idle_down_0";
+    private const string ScarlettSpritePath = "Assets/Resources/Scarlett/scarlett_idle_down.png";
+    private const string ScarlettSpriteName = "scarlett_idle_down_0";
     private const string PortraitSessionKey = "WaveBreaker.MainMenu.PortraitChecked";
 
     /// <summary>
@@ -201,7 +203,7 @@ public static class MainMenuSceneSetup
         if (openedHere) EditorSceneManager.CloseScene(menuScene, true);
     }
 
-    /// <summary>Assign sprite idle Jake & Valentine ke field potret menu.</summary>
+    /// <summary>Assign sprite idle Jake, Valentine & Scarlett ke field potret menu.</summary>
     private static bool AssignPortrait(MainMenuUI ui)
     {
         if (ui == null) return false;
@@ -211,6 +213,7 @@ public static class MainMenuSceneSetup
 
         AssignSpriteField(serialized, "jakePortrait", LoadJakeSprite());
         AssignSpriteField(serialized, "valentinePortrait", LoadValentineSprite());
+        AssignSpriteField(serialized, "scarlettPortrait", LoadSpriteAtPath(ScarlettSpritePath, ScarlettSpriteName));
 
         // AssignSpriteField melaporkan perubahan lewat properti; cek dirty.
         changed = serialized.hasModifiedProperties;
@@ -342,7 +345,7 @@ public static class MainMenuSceneSetup
     {
         foreach (string key in UnlockKeys) PlayerPrefs.SetInt(key, 1);
         PlayerPrefs.Save();
-        Debug.Log("[Toko] Valentine, Shotgun, dan Rifle sudah terbuka.");
+        Debug.Log("[Toko] Valentine, Scarlett, Shotgun, dan Rifle sudah terbuka.");
     }
 
     [MenuItem("Tools/Wave Breaker/Toko/Reset Koin & Unlock")]

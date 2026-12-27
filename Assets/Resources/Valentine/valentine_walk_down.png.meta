@@ -139,12 +139,12 @@ TextureImporter:
       name: valentine_walk_down_0
       rect:
         serializedVersion: 2
-        x: 8
-        y: 18
-        width: 32
-        height: 35
+        x: 4
+        y: 10
+        width: 40
+        height: 49
       alignment: 0
-      pivot: {x: 0.2812, y: 0.0571}
+      pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -161,12 +161,12 @@ TextureImporter:
       name: valentine_walk_down_1
       rect:
         serializedVersion: 2
-        x: 56
-        y: 17
-        width: 31
-        height: 35
+        x: 53
+        y: 9
+        width: 40
+        height: 50
       alignment: 0
-      pivot: {x: 0.2903, y: 0.0571}
+      pivot: {x: 0.475, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -183,12 +183,12 @@ TextureImporter:
       name: valentine_walk_down_2
       rect:
         serializedVersion: 2
-        x: 105
-        y: 18
-        width: 29
-        height: 33
+        x: 101
+        y: 9
+        width: 40
+        height: 50
       alignment: 0
-      pivot: {x: 0.2759, y: 0.0606}
+      pivot: {x: 0.475, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -205,12 +205,12 @@ TextureImporter:
       name: valentine_walk_down_3
       rect:
         serializedVersion: 2
-        x: 152
-        y: 19
-        width: 32
-        height: 33
+        x: 149
+        y: 10
+        width: 40
+        height: 49
       alignment: 0
-      pivot: {x: 0.2812, y: 0.0606}
+      pivot: {x: 0.475, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -227,12 +227,12 @@ TextureImporter:
       name: valentine_walk_down_4
       rect:
         serializedVersion: 2
-        x: 200
-        y: 18
-        width: 32
-        height: 35
+        x: 197
+        y: 10
+        width: 40
+        height: 49
       alignment: 0
-      pivot: {x: 0.2812, y: 0.0571}
+      pivot: {x: 0.475, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -249,12 +249,12 @@ TextureImporter:
       name: valentine_walk_down_5
       rect:
         serializedVersion: 2
-        x: 249
-        y: 17
-        width: 30
-        height: 35
+        x: 244
+        y: 11
+        width: 40
+        height: 48
       alignment: 0
-      pivot: {x: 0.2667, y: 0.0571}
+      pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -271,12 +271,12 @@ TextureImporter:
       name: valentine_walk_down_6
       rect:
         serializedVersion: 2
-        x: 298
-        y: 18
-        width: 29
-        height: 33
+        x: 291
+        y: 11
+        width: 41
+        height: 48
       alignment: 0
-      pivot: {x: 0.2414, y: 0.0606}
+      pivot: {x: 0.5122, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -293,12 +293,12 @@ TextureImporter:
       name: valentine_walk_down_7
       rect:
         serializedVersion: 2
-        x: 344
-        y: 19
-        width: 32
-        height: 33
+        x: 339
+        y: 11
+        width: 41
+        height: 48
       alignment: 0
-      pivot: {x: 0.2812, y: 0.0606}
+      pivot: {x: 0.5122, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []

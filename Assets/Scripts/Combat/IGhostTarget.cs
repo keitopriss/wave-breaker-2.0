@@ -1,6 +1,6 @@
 /// <summary>
 /// Target yang bisa dikejar dan dibunuh oleh arwah hantu karakter Valentine.
-/// Dipasang di GraveCrawler dan HexCaster supaya GhostSpirit tidak perlu tahu
+/// Dipasang di Spider dan HexCaster supaya GhostSpirit tidak perlu tahu
 /// jenis musuhnya.
 /// </summary>
 public interface IGhostTarget

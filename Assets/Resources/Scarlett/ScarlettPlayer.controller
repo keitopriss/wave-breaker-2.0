@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: ScarlettPlayer
+  m_Controller: {fileID: 9100000, guid: 683942a1c908eaf46a15ca83fbe4004f, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: d693bd8ddbad5bc49bb5568449ef3371, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: e70649600919dba4f8440333c0ea4b8c, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 7a991f795f7e22a49a7d2036e5c081f4, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 74b8485a0798fe24bb8908fdb1d0d72e, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 6c6fb91cccd69014da47a2f680ea9b61, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 86e06da2ecb9151479cc7bb17a48ad04, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 0a46ec997f367004fa4eb2811fa78b53, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 01a5897d4b63df24593f49b51ee7e660, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 8429c0240827e04499557980da4d89ff, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 3cca6502f3ec0fb429d0ab6d7d99d3b8, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: c9de7918b0910674587ca8fc00399309, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: c6664dbdb08be3f4faed45a583f1081f, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 977abe54e50aff24f9e1f81221eb4678, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 3b1c0a90c7db0744db212d177d5500f8, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: f341d5f51de5b164b91d7e1c363ce490, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: c741fa1b16945c949aca7157384567f4, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 670da17cd9513584d808634cd27b5b85, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 50ae2eabc4d235747acf1fa94c0bf03b, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: d625c7f27b14dff47bdb1f469ef84a5d, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: b1bd7210ad1601341bad2d83c427eace, type: 2}
