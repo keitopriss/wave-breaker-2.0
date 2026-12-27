@@ -40,6 +40,13 @@ public class WeaponController : MonoBehaviour
     // koridor dari gagang sampai sedikit melewati ujung laras. Extra reach
     // menutup radius collider musuh yang pusatnya masih di depan ujung laras.
     private const float PointBlankExtraReach = 0.5f;
+
+    // Skala visual senjata relatif terhadap tinggi karakter di game. Pivot
+    // sprite berada di gagang, jadi mengecilkan scale tidak menggeser posisi
+    // di tangan. Titik ujung laras (muzzleDistance/muzzleSideOffset) dan scale
+    // muzzle flash ikut dikalikan konstanta ini supaya peluru + flash tetap
+    // lahir tepat di ujung laras yang baru.
+    private const float WeaponVisualScale = 0.60f;
     private readonly Collider2D[] pointBlankBuffer = new Collider2D[16];
     private ContactFilter2D pointBlankFilter;
     private float bulletRadius = 0.09f;
@@ -55,6 +62,7 @@ public class WeaponController : MonoBehaviour
     private Camera targetCamera;
     private Vector2 aim = Vector2.right;
     private Vector3 baseWeaponLocalPosition;
+    private Vector3 baseFlashLocalScale = Vector3.one;
     private float nextFireTime;
     private float recoilTimer;
     private float flashTimer;
@@ -142,6 +150,16 @@ public class WeaponController : MonoBehaviour
         }
 
         baseWeaponLocalPosition = transform.localPosition;
+
+        // Flash adalah sibling senjata (bukan anak), jadi skalanya disimpan
+        // lalu diskalakan manual di ApplyVisual.
+        if (flashRenderer != null) baseFlashLocalScale = flashRenderer.transform.localScale;
+
+        // Nilai pistol bawaan dari scene masih dalam skala penuh; sesuaikan
+        // sejak frame pertama supaya senjata tidak sempat tampil besar.
+        muzzleDistance *= WeaponVisualScale;
+        muzzleSideOffset *= WeaponVisualScale;
+        ApplyVisual(Color.white, WeaponVisualScale);
 
         // Simpan sprite pistol asli sebelum loadout bisa menukarnya.
         pistolSideSprite = spriteSide;
@@ -534,14 +552,14 @@ public class WeaponController : MonoBehaviour
                 magazineSize = 4;
                 reloadTime = 2f;
                 // Ujung laras shotgun = 19 px dari gagang (PPU 16), 1,5 px di atasnya.
-                muzzleDistance = 1.1875f;
-                muzzleSideOffset = 0.09375f;
+                muzzleDistance = 1.1875f * WeaponVisualScale;
+                muzzleSideOffset = 0.09375f * WeaponVisualScale;
                 recoilDistance = 0.16f;
                 recoilTime = 0.14f;
                 flashTime = 0.09f;
                 reloadShakeAmplitude = 0.035f;
                 ApplyWeaponSprites(1);
-                ApplyVisual(Color.white, 1f);
+                ApplyVisual(Color.white, WeaponVisualScale);
                 break;
 
             case 2: // RIFLE: tembakan cepat, magazine besar, peluru lebih kencang.
@@ -554,14 +572,14 @@ public class WeaponController : MonoBehaviour
                 magazineSize = 15;
                 reloadTime = 1.7f;
                 // Ujung laras rifle = 21 px dari gagang (PPU 16), 0,5 px di atasnya.
-                muzzleDistance = 1.3125f;
-                muzzleSideOffset = 0.03125f;
+                muzzleDistance = 1.3125f * WeaponVisualScale;
+                muzzleSideOffset = 0.03125f * WeaponVisualScale;
                 recoilDistance = 0.05f;
                 recoilTime = 0.06f;
                 flashTime = 0.04f;
                 reloadShakeAmplitude = 0.012f;
                 ApplyWeaponSprites(2);
-                ApplyVisual(Color.white, 1f);
+                ApplyVisual(Color.white, WeaponVisualScale);
                 break;
 
             default: // PISTOL bawaan.
@@ -574,8 +592,8 @@ public class WeaponController : MonoBehaviour
                 magazineSize = 6;
                 reloadTime = 1.5f;
                 // Ujung laras pistol = 16 px dari gagang (PPU 16).
-                muzzleDistance = 1f;
-                muzzleSideOffset = 0.125f;
+                muzzleDistance = 1f * WeaponVisualScale;
+                muzzleSideOffset = 0.125f * WeaponVisualScale;
                 recoilDistance = 0.07f;
                 recoilTime = 0.08f;
                 // Flash dinormalisasi sebagai proporsi cooldown (klamp 0.04-0.09)
@@ -583,7 +601,7 @@ public class WeaponController : MonoBehaviour
                 flashTime = 0.07f;
                 reloadShakeAmplitude = 0.02f;
                 ApplyWeaponSprites(0);
-                ApplyVisual(Color.white, 1f);
+                ApplyVisual(Color.white, WeaponVisualScale);
                 break;
         }
 
@@ -599,6 +617,9 @@ public class WeaponController : MonoBehaviour
     {
         if (weaponRenderer != null) weaponRenderer.color = tint;
         transform.localScale = new Vector3(scale, scale, 1f);
+        // Flash adalah sibling, jadi ikut diskalakan manual di sini.
+        if (flashRenderer != null)
+            flashRenderer.transform.localScale = baseFlashLocalScale * scale;
     }
 
     /// <summary>

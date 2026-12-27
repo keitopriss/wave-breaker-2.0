@@ -1176,6 +1176,19 @@ public class MainMenuUI : MonoBehaviour
     // Cara Main
     // ------------------------------------------------------------------
 
+    private const int HowToPanelX = 16;
+    private const int HowToPanelY = 34;
+    private const int HowToPanelW = PanelWidth - 32;
+    private const int HowToPanelH = 131;
+    private const int HowToTextLeftX = HowToPanelX + 10;
+    private const int HowToTextTopY = 153;
+    private const int HowToTextBottomY = 41;
+    private const int HowToMinPitch = 9;
+    private const int HowToMaxPitch = 13;
+    private const int HowToHeadingExtra = 4;
+    private const int HowToChipPadX = 3;
+    private const int HowToChipPadY = 2;
+
     private void DrawHowTo(PixelSurface surface)
     {
         // Latar berkabut + vignette, konsisten dengan layar selection.
@@ -1187,19 +1200,54 @@ public class MainMenuUI : MonoBehaviour
 
         PixelFont.DrawCentered(surface, HowToTitles[page], PanelWidth / 2, 178,
             PixelPalette.Red, 2, true);
-        surface.Fill(24, 168, PanelWidth - 48, 1, DividerColor);
+        DrawHowToDivider(surface);
+        DrawHowToPanel(surface);
 
         string[] lines = HowToPages[page];
         float elapsed = clock - screenShownAt;
 
+        // Layout dua kolom: semua chip kunci di halaman ini disamakan lebarnya
+        // dengan kunci terpanjang, jadi kolom deskripsi selalu lurus.
+        int keyColumnWidth = 0;
         for (int i = 0; i < lines.Length; i++)
         {
+            int separator = lines[i].IndexOf(" = ", System.StringComparison.Ordinal);
+            if (separator <= 0) continue;
+            int width = PixelFont.Measure(lines[i].Substring(0, separator), 1) + HowToChipPadX * 2;
+            if (width > keyColumnWidth) keyColumnWidth = width;
+        }
+
+        // Pitch adaptif per halaman: halaman berisi sedikit baris dapat jarak
+        // lebih renggang; halaman padat mengecil supaya tetap di dalam panel.
+        int headingCount = 0;
+        for (int i = 1; i < lines.Length; i++)
+            if (lines[i].StartsWith("#")) headingCount++;
+
+        int span = HowToTextTopY - HowToTextBottomY;
+        int gaps = Mathf.Max(1, lines.Length - 1);
+        int extraTotal = headingCount * HowToHeadingExtra;
+        int pitch = Mathf.Clamp(
+            Mathf.FloorToInt((span - extraTotal) / (float)gaps),
+            HowToMinPitch, HowToMaxPitch);
+        int blockSpan = (lines.Length - 1) * pitch + extraTotal;
+        int offset = Mathf.Max(0, (span - blockSpan) / 2);
+        int cursorY = HowToTextTopY - offset;
+
+        for (int i = 0; i < lines.Length; i++)
+        {
+            bool heading = lines[i].StartsWith("#");
+            if (i > 0)
+            {
+                cursorY -= pitch;
+                if (heading) cursorY -= HowToHeadingExtra;
+            }
+
             // Baris muncul bergantian seperti baris menu title.
             float reveal = Mathf.Clamp01((elapsed - i * 0.04f) / 0.15f);
             if (reveal <= 0f) continue;
 
-            int y = 156 - i * 11 - Mathf.RoundToInt((1f - reveal) * 5f);
-            DrawHowToLine(surface, lines[i], 28, y, reveal);
+            int y = cursorY - Mathf.RoundToInt((1f - reveal) * 5f);
+            DrawHowToLine(surface, lines[i], HowToTextLeftX, y, reveal, keyColumnWidth);
         }
 
         DrawBottomBar(surface);
@@ -1217,16 +1265,66 @@ public class MainMenuUI : MonoBehaviour
             NavButtonY + 6, DimText, 1);
     }
 
+    /// <summary>Garis pembatas judul dengan ornamen belah ketupat emas di tengah.</summary>
+    private static void DrawHowToDivider(PixelSurface surface)
+    {
+        int cx = PanelWidth / 2;
+        int y = 168;
+        int leftX = 24;
+        int rightEnd = PanelWidth - 24;
+        int gap = 8;
+
+        surface.Fill(leftX, y, cx - gap - leftX, 1, DividerColor);
+        surface.Fill(cx + gap, y, rightEnd - (cx + gap), 1, DividerColor);
+
+        Color32 gold = PixelPalette.Gold;
+        surface.Fill(cx, y - 2, 1, 1, gold);
+        surface.Fill(cx - 1, y - 1, 3, 1, gold);
+        surface.Fill(cx - 2, y, 5, 1, gold);
+        surface.Fill(cx - 1, y + 1, 3, 1, gold);
+        surface.Fill(cx, y + 2, 1, 1, gold);
+    }
+
+    /// <summary>Panel konten Cara Main: kotak gelap berborder dengan aksen sudut emas.</summary>
+    private static void DrawHowToPanel(PixelSurface surface)
+    {
+        int x = HowToPanelX;
+        int y = HowToPanelY;
+        int w = HowToPanelW;
+        int h = HowToPanelH;
+
+        surface.Fill(x, y, w, h, new Color32(24, 19, 17, 215));
+
+        Color32 border = new Color32(104, 82, 54, 255);
+        surface.Fill(x, y, w, 1, border);
+        surface.Fill(x, y + h - 1, w, 1, border);
+        surface.Fill(x, y, 1, h, border);
+        surface.Fill(x + w - 1, y, 1, h, border);
+
+        Color32 accent = PixelPalette.Border;
+        surface.Fill(x, y, 4, 1, accent);
+        surface.Fill(x, y, 1, 4, accent);
+        surface.Fill(x + w - 4, y, 4, 1, accent);
+        surface.Fill(x + w - 1, y, 1, 4, accent);
+        surface.Fill(x, y + h - 1, 4, 1, accent);
+        surface.Fill(x, y + h - 4, 1, 4, accent);
+        surface.Fill(x + w - 4, y + h - 1, 4, 1, accent);
+        surface.Fill(x + w - 1, y + h - 4, 1, 4, accent);
+    }
+
     /// <summary>
-    /// Satu baris Cara Main: awalan '#' = subjudul emas; "KUNCI = isi"
-    /// digambar dengan kunci emas; sisanya krem.
+    /// Satu baris Cara Main: awalan '#' = subjudul emas dengan penanda kecil;
+    /// "KUNCI = isi" digambar sebagai chip tombol emas + tanda '=' + deskripsi
+    /// krem (posisi '=' dan deskripsi sejajar satu kolom per halaman); sisanya
+    /// krem biasa.
     /// </summary>
     private static void DrawHowToLine(PixelSurface surface, string line,
-        int x, int y, float alpha)
+        int x, int y, float alpha, int keyColumnWidth)
     {
         if (line.StartsWith("#"))
         {
-            PixelFont.Draw(surface, line.Substring(1), x, y,
+            surface.Fill(x, y, 2, 5, WithAlpha(PixelPalette.Gold, alpha));
+            PixelFont.Draw(surface, line.Substring(1), x + 6, y,
                 WithAlpha(PixelPalette.Gold, alpha), 1);
             return;
         }
@@ -1237,8 +1335,28 @@ public class MainMenuUI : MonoBehaviour
             string key = line.Substring(0, separator);
             string desc = line.Substring(separator + 3);
 
-            PixelFont.Draw(surface, key, x, y, WithAlpha(PixelPalette.Gold, alpha), 1);
-            int descX = x + PixelFont.Measure(key, 1) + 4;
+            int chipWidth = keyColumnWidth > 0
+                ? keyColumnWidth
+                : PixelFont.Measure(key, 1) + HowToChipPadX * 2;
+            int chipX = x;
+            int chipY = y - HowToChipPadY;
+            int chipH = PixelFont.GlyphHeight + HowToChipPadY * 2;
+
+            // Chip tombol: kotak mini berborder dengan teks kunci emas.
+            surface.Fill(chipX, chipY, chipWidth, chipH,
+                WithAlpha(PixelPalette.PanelLight, alpha));
+            Color32 chipBorder = WithAlpha(new Color32(140, 112, 72, 255), alpha);
+            surface.Fill(chipX, chipY, chipWidth, 1, chipBorder);
+            surface.Fill(chipX, chipY + chipH - 1, chipWidth, 1, chipBorder);
+            surface.Fill(chipX, chipY, 1, chipH, chipBorder);
+            surface.Fill(chipX + chipWidth - 1, chipY, 1, chipH, chipBorder);
+            PixelFont.Draw(surface, key, chipX + HowToChipPadX, y,
+                WithAlpha(PixelPalette.Gold, alpha), 1);
+
+            int eqX = chipX + chipWidth + 4;
+            PixelFont.Draw(surface, "=", eqX, y, WithAlpha(DimText, alpha), 1);
+
+            int descX = eqX + PixelFont.Measure("=", 1) + 5;
             PixelFont.Draw(surface, desc, descX, y, WithAlpha(Cream, alpha), 1);
             return;
         }
@@ -1256,7 +1374,7 @@ public class MainMenuUI : MonoBehaviour
         surface.Fill(rect.x, rect.y, rect.width, rect.height, border);
         surface.Fill(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2, fill);
 
-        Color32 color = highlighted ? PixelPalette.Gold : MutedRed;
+        Color32 color = highlighted ? PixelPalette.Gold : DimText;
         int cx = rect.x + rect.width / 2;
         int cy = rect.y + rect.height / 2;
 
@@ -1913,12 +2031,13 @@ public class MainMenuUI : MonoBehaviour
 
     private static RectInt HowToPrevRect()
     {
-        return new RectInt(126, NavButtonY, 22, NavButtonHeight);
+        // Kluster paginasi rapat di tengah bottom bar: [<] HAL x/y [>]
+        return new RectInt(132, NavButtonY, 22, NavButtonHeight);
     }
 
     private static RectInt HowToNextRect()
     {
-        return new RectInt(212, NavButtonY, 22, NavButtonHeight);
+        return new RectInt(206, NavButtonY, 22, NavButtonHeight);
     }
 
     /// <summary>Ganti halaman Cara Main (melingkari) dan mainkan ulang animasi baris.</summary>
