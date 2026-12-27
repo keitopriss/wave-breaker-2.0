@@ -17,14 +17,16 @@ public class BossRangedAttack : MonoBehaviour
     private float timer;
 
     private bool configured;
+    private bool miniBurstAlt;
 
     public void Configure(Spider owner, bool mini)
     {
         boss = owner;
-        fireInterval = mini ? 2.6f : 2.1f;
-        projectileSpeed = mini ? 5.2f : 5.2f;
+        fireInterval = mini ? 2.2f : 2.1f;
+        projectileSpeed = 5.2f;
         projectileDamage = mini ? 10 : 12;
-        timer = mini ? 1.6f : 1.2f;
+        timer = mini ? 1.2f : 1.2f;
+        miniBurstAlt = false;
         configured = true;
     }
 
@@ -55,23 +57,39 @@ public class BossRangedAttack : MonoBehaviour
         }
 
         // Rage mini boss: tembakan lebih cepat dan menyebar 5 arah.
-        bool enraged = boss.IsEnraged;
-        timer = fireInterval * (enraged ? 0.7f : 1f);
-
-        if (!enraged)
+        if (boss.IsEnraged)
         {
-            EnemyProjectile.Spawn(origin, toPlayer, projectileSpeed, projectileDamage);
+            timer = fireInterval * 0.8f;
+            FireSpread(origin, toPlayer, 5, 24f);
             return;
         }
 
-        const int count = 5;
-        const float spread = 24f; // derajat total
+        // Mini boss sebelum rage: bergantian 1 proyektil dan 3 proyektil menyebar.
+        if (boss.IsMiniBoss)
+        {
+            miniBurstAlt = !miniBurstAlt;
+            timer = fireInterval;
+            if (miniBurstAlt)
+            {
+                FireSpread(origin, toPlayer, 3, 18f);
+                return;
+            }
+        }
+        else
+        {
+            timer = fireInterval;
+        }
 
+        EnemyProjectile.Spawn(origin, toPlayer, projectileSpeed, projectileDamage);
+    }
+
+    private void FireSpread(Vector2 origin, Vector2 baseDirection, int count, float spread)
+    {
         for (int i = 0; i < count; i++)
         {
             float t = count == 1 ? 0.5f : i / (float)(count - 1);
             float angle = Mathf.Lerp(-spread * 0.5f, spread * 0.5f, t);
-            Vector2 direction = Rotate(toPlayer, angle);
+            Vector2 direction = Rotate(baseDirection, angle);
             EnemyProjectile.Spawn(origin, direction, projectileSpeed, projectileDamage);
         }
     }

@@ -15,6 +15,9 @@ public class Spider : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
     {
         Chase,
         Windup,
+        ChargeWindup,
+        Charging,
+        ChargeRecover,
         Dead
     }
 
@@ -51,6 +54,20 @@ public class Spider : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
     private const float ProbeRadius = 0.22f;
     private const float ProbeHeight = 0.15f;
 
+    // Serangan charge/lunge khusus mini boss. Kecepatan & damage dibuat di
+    // bawah cakar biasa (18) supaya charge lebih ke tekanan posisi, bukan
+    // hukuman damage yang lebih besar.
+    private const float MiniChargeCooldown = 6f;
+    private const float MiniChargeWindup = 0.45f;
+    private const float MiniChargeDuration = 0.5f;
+    private const float MiniChargeRecover = 0.55f;
+    private const float MiniChargeSpeed = 8.5f;
+    private const float MiniChargeMinDistance = 2.6f;
+    private const float MiniChargeMaxDistance = 9f;
+    private const float MiniChargeDamage = 14f;
+    private const float MiniChargeHitRadius = 1.2f;
+    private static readonly Color MiniChargeTelegraphColor = new Color(1f, 0.9f, 0.5f, 1f);
+
     private State state = State.Chase;
     private int health;
     private float attackTimer;
@@ -70,6 +87,12 @@ public class Spider : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
     private float bodyScale = 1f;
     private float bodyBaseY = BodyLocalY;
     private float probeRadius = ProbeRadius;
+    private Color baseBodyColor = Color.white;
+    private float chargeCooldownTimer;
+    private float chargeTimer;
+    private Vector2 chargeDir = Vector2.right;
+    private bool chargeHit;
+    private bool chargeBlocked;
 
     // Hindari rintangan
     private readonly RaycastHit2D[] probeHits = new RaycastHit2D[8];
@@ -147,11 +170,12 @@ public class Spider : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
         if (health > maxHealth * 0.4f) return;
 
         rageApplied = true;
-        moveSpeed *= 1.75f;
+        moveSpeed *= 1.70f;
         attackCooldown *= 0.75f;
 
+        baseBodyColor = new Color(1f, 0.32f, 0.3f, 1f);
         if (bodyRenderer != null)
-            bodyRenderer.color = new Color(1f, 0.32f, 0.3f, 1f);
+            bodyRenderer.color = baseBodyColor;
     }
 
     public int CurrentHealth => health;
@@ -169,17 +193,23 @@ public class Spider : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
         bossMode = true;
         miniBoss = mini;
 
-        maxHealth = mini ? 70 : 100;
+        // Mini boss fase 5: lebih agresif dari sebelumnya, tetapi tetap di
+        // bawah boss terakhir (HP/damage cakar/proyektil lebih rendah).
+        maxHealth = mini ? 85 : 100;
         health = maxHealth;
-        moveSpeed = mini ? 1.9f : 1.7f;
+        moveSpeed = mini ? 2.05f : 1.7f;
         attackDamage = mini ? 18f : 20f;
-        attackRange = mini ? 1.5f : 1.5f;
-        windupTime = 0.45f;
-        attackCooldown = mini ? 1.4f : 1.5f;
+        attackRange = 1.5f;
+        windupTime = mini ? 0.40f : 0.45f;
+        attackCooldown = mini ? 1.25f : 1.5f;
         hitStunTime = 0.04f;
         coinsPerKill = mini ? 35 : 60;
         coinScatter = mini ? 0.9f : 1.3f;
         rageApplied = false;
+        chargeCooldownTimer = mini ? 2.5f : 0f;
+        chargeTimer = 0f;
+        chargeHit = false;
+        chargeBlocked = false;
 
         bodyScale = mini ? 1.4f : 1.55f;
         bodyBaseY = BodyLocalY * bodyScale;
@@ -209,12 +239,11 @@ public class Spider : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
             slashRenderer.transform.localPosition = new Vector3(0.9f * bodyScale, 0.55f * bodyScale, 0f);
         }
 
+        baseBodyColor = mini
+            ? new Color(0.9f, 0.62f, 0.95f, 1f)
+            : new Color(1f, 0.48f, 0.4f, 1f);
         if (bodyRenderer != null)
-        {
-            bodyRenderer.color = mini
-                ? new Color(0.9f, 0.62f, 0.95f, 1f)
-                : new Color(1f, 0.48f, 0.4f, 1f);
-        }
+            bodyRenderer.color = baseBodyColor;
 
         var ranged = gameObject.AddComponent<BossRangedAttack>();
         ranged.Configure(this, mini);
@@ -292,16 +321,18 @@ public class Spider : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
         if (flashTimer > 0f) flashTimer = Mathf.Max(0f, flashTimer - Time.deltaTime);
         if (stunTimer > 0f) stunTimer = Mathf.Max(0f, stunTimer - Time.deltaTime);
         if (attackTimer > 0f) attackTimer = Mathf.Max(0f, attackTimer - Time.deltaTime);
+        if (chargeCooldownTimer > 0f) chargeCooldownTimer = Mathf.Max(0f, chargeCooldownTimer - Time.deltaTime);
 
         if (!PlayerAlive)
         {
+            ResetChargeState();
             state = State.Chase;
             UpdateVisuals(false);
             return;
         }
 
         Vector2 toPlayer = GetPlayerPoint() - GetCenter();
-        if (Mathf.Abs(toPlayer.x) > 0.04f) facingRight = toPlayer.x > 0f;
+        if (state == State.Chase && Mathf.Abs(toPlayer.x) > 0.04f) facingRight = toPlayer.x > 0f;
 
         float distance = toPlayer.magnitude;
 
@@ -310,12 +341,94 @@ public class Spider : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
             windupTimer -= Time.deltaTime;
             if (windupTimer <= 0f) Strike();
         }
-        else if (attackTimer <= 0f && stunTimer <= 0f && distance <= attackRange)
+        else if (state == State.ChargeWindup)
         {
-            BeginWindup();
+            chargeTimer -= Time.deltaTime;
+            if (chargeTimer <= 0f) BeginCharge();
+        }
+        else if (state == State.Charging)
+        {
+            chargeTimer -= Time.deltaTime;
+            if (!chargeHit && distance <= MiniChargeHitRadius)
+            {
+                chargeHit = true;
+                if (playerHealth != null) playerHealth.TakeHit(MiniChargeDamage);
+                EndCharge();
+            }
+            else if (chargeBlocked || chargeTimer <= 0f)
+            {
+                EndCharge();
+            }
+        }
+        else if (state == State.ChargeRecover)
+        {
+            chargeTimer -= Time.deltaTime;
+            if (chargeTimer <= 0f)
+            {
+                state = State.Chase;
+                // Beri jeda singkat sebelum cakar bisa dipakai supaya recovery terasa.
+                attackTimer = Mathf.Max(attackTimer, 0.25f);
+                if (bodyRenderer != null) bodyRenderer.color = baseBodyColor;
+            }
+        }
+        else if (attackTimer <= 0f && stunTimer <= 0f)
+        {
+            if (distance <= attackRange)
+            {
+                BeginWindup();
+            }
+            else if (miniBoss && chargeCooldownTimer <= 0f &&
+                     distance >= MiniChargeMinDistance && distance <= MiniChargeMaxDistance)
+            {
+                BeginChargeWindup();
+            }
         }
 
-        UpdateVisuals(state != State.Windup && body.linearVelocity.sqrMagnitude > 0.02f);
+        UpdateVisuals(state == State.Chase && body.linearVelocity.sqrMagnitude > 0.02f);
+    }
+
+    private void BeginChargeWindup()
+    {
+        state = State.ChargeWindup;
+        chargeTimer = MiniChargeWindup;
+        chargeHit = false;
+        chargeBlocked = false;
+
+        // Arah dikunci saat windup dimulai supaya player punya waktu menghindar.
+        Vector2 toPlayer = GetPlayerPoint() - GetCenter();
+        chargeDir = toPlayer.sqrMagnitude > 0.0001f
+            ? toPlayer.normalized
+            : (facingRight ? Vector2.right : Vector2.left);
+        if (Mathf.Abs(chargeDir.x) > 0.04f) facingRight = chargeDir.x > 0f;
+
+        if (body != null) body.linearVelocity = Vector2.zero;
+        if (bodyRenderer != null) bodyRenderer.sprite = SpiderArt.Attack;
+    }
+
+    private void BeginCharge()
+    {
+        state = State.Charging;
+        chargeTimer = MiniChargeDuration;
+        chargeBlocked = false;
+        if (bodyRenderer != null) bodyRenderer.color = baseBodyColor;
+    }
+
+    private void EndCharge()
+    {
+        state = State.ChargeRecover;
+        chargeTimer = MiniChargeRecover;
+        chargeCooldownTimer = MiniChargeCooldown;
+        chargeBlocked = false;
+        if (body != null) body.linearVelocity = Vector2.zero;
+        if (bodyRenderer != null) bodyRenderer.color = baseBodyColor;
+    }
+
+    private void ResetChargeState()
+    {
+        chargeHit = false;
+        chargeBlocked = false;
+        chargeTimer = 0f;
+        if (bodyRenderer != null && bossMode) bodyRenderer.color = baseBodyColor;
     }
 
     private void FixedUpdate()
@@ -323,6 +436,28 @@ public class Spider : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
         if (state == State.Dead)
         {
             body.linearVelocity = Vector2.zero;
+            return;
+        }
+
+        if (state == State.ChargeWindup || state == State.ChargeRecover)
+        {
+            body.linearVelocity = Vector2.zero;
+            return;
+        }
+
+        if (state == State.Charging)
+        {
+            // Charge tidak bisa dihentikan stun kecil, tetapi berhenti kalau
+            // ada batu/pilar/dinding tepat di depan supaya tidak nyangkut.
+            Vector2 probeOrigin = (Vector2)transform.position + new Vector2(0f, ProbeHeight * bodyScale);
+            if (StaticHit(probeOrigin, chargeDir, 0.9f * bodyScale, probeRadius, out _))
+            {
+                chargeBlocked = true;
+                body.linearVelocity = Vector2.zero;
+                return;
+            }
+
+            body.linearVelocity = chargeDir * MiniChargeSpeed;
             return;
         }
 
@@ -573,6 +708,33 @@ public class Spider : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
         if (flashTimer > 0f)
         {
             bodyRenderer.sprite = SpiderArt.Flash;
+            return;
+        }
+
+        if (state == State.ChargeWindup)
+        {
+            // Telegraph: tubuh berkedip terang dan agak mundur sebelum meluncur.
+            bodyRenderer.sprite = SpiderArt.Attack;
+            float pulse = Mathf.PingPong(Time.time * 10f, 1f);
+            bodyRenderer.color = Color.Lerp(baseBodyColor, MiniChargeTelegraphColor, pulse);
+            float offset = facingRight ? -0.14f * bodyScale : 0.14f * bodyScale;
+            bodyVisual.localPosition = new Vector3(offset, bodyBaseY, 0f);
+            return;
+        }
+
+        if (state == State.Charging)
+        {
+            bodyRenderer.color = baseBodyColor;
+            bodyRenderer.sprite = SpiderArt.Attack;
+            bodyVisual.localPosition = new Vector3(0f, bodyBaseY, 0f);
+            return;
+        }
+
+        if (state == State.ChargeRecover)
+        {
+            bodyRenderer.color = baseBodyColor;
+            bodyRenderer.sprite = SpiderArt.WalkA;
+            bodyVisual.localPosition = new Vector3(0f, bodyBaseY, 0f);
             return;
         }
 
