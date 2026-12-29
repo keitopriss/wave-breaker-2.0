@@ -248,6 +248,7 @@ public class PauseMenuUI : MonoBehaviour
         if (IsOpen) return;
 
         IsOpen = true;
+        GameAudio.Play("ui_pause_open");
         selectedIndex = 0;
         hoveredIndex = -1;
         hasMouseSample = false;
@@ -268,6 +269,7 @@ public class PauseMenuUI : MonoBehaviour
 
         if (content != null) content.SetActive(false);
         if (restoreTimeScale) Time.timeScale = 1f;
+        if (restoreTimeScale) GameAudio.Play("ui_pause_close");
     }
 
     /// <summary>Tutup menu tanpa mengubah timeScale (dipakai saat level up muncul).</summary>
@@ -283,6 +285,7 @@ public class PauseMenuUI : MonoBehaviour
         if (wrapped == selectedIndex) return;
 
         selectedIndex = wrapped;
+        GameAudio.Play("ui_tick");
         Draw();
     }
 

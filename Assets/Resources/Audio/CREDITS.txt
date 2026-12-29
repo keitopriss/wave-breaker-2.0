@@ -1,0 +1,6 @@
+Sound effects in Sfx/ are from Kenney (https://kenney.nl), CC0 1.0 license
+(free for any use, attribution not required):
+- Interface Sounds, Impact Sounds, RPG Audio, Sci-fi Sounds, Digital Audio,
+  Casino Audio, Music Jingles
+Only the individual .ogg files actually used by the game were copied here
+(renamed to event names); the original pack zips are not part of this repo.

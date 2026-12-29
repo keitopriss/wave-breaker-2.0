@@ -182,7 +182,16 @@ public class Spider : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
 
     public int MaxHealth => Mathf.Max(1, maxHealth);
 
-    public string BossName => miniBoss ? "MINI BOSS" : "BOSS";
+    /// <summary>Nama panggilan boss (dipakai warning dan HUD).</summary>
+    public string BossName => miniBoss ? "VEKTRA" : "RATU RACUN";
+
+    /// <summary>Judul lengkap untuk nama di atas bar HP boss.</summary>
+    public string BossTitle => miniBoss ? "MINI BOS " + BossName : "BOS " + BossName;
+
+    /// <summary>Teks peringatan saat boss muncul di fase 5 / fase 10.</summary>
+    public string BossWarningText => miniBoss
+        ? BossTitle + " MUNCUL"
+        : "BOS TERAKHIR " + BossName + " MUNCUL";
 
     /// <summary>Dipanggil sekali saat boss mati (dipakai BossSpawner/BossHud).</summary>
     public event System.Action<Spider> BossDied;
@@ -825,6 +834,8 @@ public class Spider : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
             return;
         }
 
+        GameAudio.Play("enemy_hit");
+
         flashTimer = Mathf.Max(0.01f, flashTime);
         stunTimer = Mathf.Max(stunTimer, hitStunTime);
     }
@@ -859,6 +870,8 @@ public class Spider : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
 
         state = State.Dead;
         health = 0;
+
+        GameAudio.Play(bossMode ? "boss_die" : "enemy_die");
 
         if (bodyCollider != null) bodyCollider.enabled = false;
         if (body != null)

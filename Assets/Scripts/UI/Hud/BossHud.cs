@@ -67,19 +67,23 @@ public class BossHud : MonoBehaviour
 
     private void Draw(Spider boss)
     {
+        string title = boss.BossTitle;
+
+        // Lebar panel mengikuti nama boss supaya nama panjang tidak terpotong.
+        int width = Mathf.Max(barWidth, PixelFont.Measure(title, NameScale) + 16);
         int totalHeight = barHeight + 17;
-        var surface = new PixelSurface(barWidth, totalHeight);
+        var surface = new PixelSurface(width, totalHeight);
         surface.Clear(PixelPalette.Clear);
 
         Color32 nameColor = boss.IsMiniBoss ? PixelPalette.Gold : PixelPalette.RedLight;
         Color32 border = boss.IsMiniBoss ? PixelPalette.Border : PixelPalette.Red;
 
-        PixelFont.DrawCentered(surface, boss.BossName, barWidth / 2, barHeight + 5, nameColor, NameScale, true);
+        PixelFont.DrawCentered(surface, title, width / 2, barHeight + 5, nameColor, NameScale, true);
 
-        surface.Panel(barWidth, barHeight, PixelPalette.BarBack, border);
+        surface.Panel(width, barHeight, PixelPalette.BarBack, border);
 
         int maxHealth = Mathf.Max(1, boss.MaxHealth);
-        int outerWidth = Mathf.Max(1, barWidth - 4);
+        int outerWidth = Mathf.Max(1, width - 4);
         int fillWidth = Mathf.Clamp(Mathf.RoundToInt(outerWidth * (boss.CurrentHealth / (float)maxHealth)), 0, outerWidth);
 
         if (fillWidth > 0)

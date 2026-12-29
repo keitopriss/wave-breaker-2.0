@@ -49,6 +49,7 @@ public class EnemySpawner : MonoBehaviour
     private readonly List<Ghost> ghostAlive = new List<Ghost>();
 
     private ArenaManager arena;
+    private ArenaDefinition arenaDef;
     private PlayerHealth player;
     private RunProgress progress;
     private float nextSpawnTime;
@@ -66,10 +67,34 @@ public class EnemySpawner : MonoBehaviour
         get { return RunProgress.Instance != null ? RunProgress.Instance.Phase : 1; }
     }
 
-    /// <summary>Jarak antar spawn; makin cepat tiap fase.</summary>
-    private float CurrentInterval => Mathf.Max(
-        minSpawnInterval,
-        spawnInterval - Mathf.Max(0, Phase - 1) * intervalStepPerPhase);
+    private float SpawnIntervalScale => arenaDef != null
+        ? Mathf.Max(0.1f, arenaDef.SpawnIntervalMultiplier)
+        : 1f;
+
+    private float LemgoScale => arenaDef != null
+        ? Mathf.Max(0.1f, arenaDef.LemgoIntervalMultiplier)
+        : 1f;
+
+    private float GhostScale => arenaDef != null
+        ? Mathf.Max(0.1f, arenaDef.GhostIntervalMultiplier)
+        : 1f;
+
+    private float LemgoInterval => lemgoRespawnInterval * LemgoScale;
+    private float LemgoPhaseDelay => lemgoPhaseDelay * LemgoScale;
+    private float GhostInterval => ghostRespawnInterval * GhostScale;
+    private float GhostPhaseDelay => ghostPhaseDelay * GhostScale;
+
+    /// <summary>Jarak antar spawn; makin cepat tiap fase, plus pengali arena.</summary>
+    private float CurrentInterval
+    {
+        get
+        {
+            float baseInterval = Mathf.Max(
+                minSpawnInterval,
+                spawnInterval - Mathf.Max(0, Phase - 1) * intervalStepPerPhase);
+            return Mathf.Max(minSpawnInterval * SpawnIntervalScale, baseInterval * SpawnIntervalScale);
+        }
+    }
 
     /// <summary>Jumlah musuh hidup yang ditargetkan pada fase sekarang.</summary>
     private int TargetAlive
@@ -77,8 +102,11 @@ public class EnemySpawner : MonoBehaviour
         get
         {
             int phase = Mathf.Max(1, Phase);
-            if (phase <= 1) return targetAlivePhase1;
-            return targetAlivePhase2 + (phase - 2) * Mathf.Max(0, targetIncreasePerPhase);
+            int baseTarget = phase <= 1
+                ? targetAlivePhase1
+                : targetAlivePhase2 + (phase - 2) * Mathf.Max(0, targetIncreasePerPhase);
+            int bonus = arenaDef != null ? Mathf.Max(0, arenaDef.EnemyAliveBonus) : 0;
+            return Mathf.Max(1, baseTarget + bonus);
         }
     }
 
@@ -87,8 +115,10 @@ public class EnemySpawner : MonoBehaviour
     private void Start()
     {
         arena = FindAnyObjectByType<ArenaManager>();
+        arenaDef = ArenaCatalog.Active;
         player = PlayerHealth.Instance;
-        burstLeft = Mathf.Max(0, initialBurst);
+        int burstBonus = arenaDef != null ? Mathf.Max(0, arenaDef.InitialBurstBonus) : 0;
+        burstLeft = Mathf.Max(0, initialBurst + burstBonus);
         nextSpawnTime = Time.time + Mathf.Max(0f, startDelay);
         respawnReadyTime = 0f;
         wasAtTarget = false;
@@ -117,14 +147,14 @@ public class EnemySpawner : MonoBehaviour
         // setiap fase 3+ dimulai, jadi tidak pernah muncul di awal fase.
         if (phase >= lemgoStartPhase)
         {
-            lemgoReadyTime = Time.time + Mathf.Max(0f, lemgoPhaseDelay);
+            lemgoReadyTime = Time.time + Mathf.Max(0f, LemgoPhaseDelay);
             lemgoNextTime = lemgoReadyTime;
         }
 
         // Ghost juga datang terlambat di fase 4+, dengan delay sendiri.
         if (phase >= ghostStartPhase)
         {
-            ghostReadyTime = Time.time + Mathf.Max(0f, ghostPhaseDelay);
+            ghostReadyTime = Time.time + Mathf.Max(0f, GhostPhaseDelay);
             ghostNextTime = ghostReadyTime;
         }
     }
@@ -171,14 +201,14 @@ public class EnemySpawner : MonoBehaviour
         if (ShouldSpawnLemgo())
         {
             lemgoAlive.Add(Lemgo.Spawn(position));
-            lemgoNextTime = Time.time + Mathf.Max(0.1f, lemgoRespawnInterval);
+            lemgoNextTime = Time.time + Mathf.Max(0.1f, LemgoInterval);
             return;
         }
 
         if (ShouldSpawnGhost())
         {
             ghostAlive.Add(Ghost.Spawn(position));
-            ghostNextTime = Time.time + Mathf.Max(0.1f, ghostRespawnInterval);
+            ghostNextTime = Time.time + Mathf.Max(0.1f, GhostInterval);
             return;
         }
 
@@ -207,7 +237,8 @@ public class EnemySpawner : MonoBehaviour
 
         float t = Mathf.Clamp01((phase - hexStartPhase) / 8f);
         float chance = Mathf.Lerp(hexChancePhase2, hexChanceLate, t);
-        return Random.value < chance;
+        float chanceScale = arenaDef != null ? Mathf.Max(0f, arenaDef.HexChanceMultiplier) : 1f;
+        return Random.value < Mathf.Clamp01(chance * chanceScale);
     }
 
     /// <summary>
@@ -256,9 +287,13 @@ public class EnemySpawner : MonoBehaviour
         get
         {
             int phase = Phase;
-            if (phase < hexStartPhase + 1) return hexMaxAliveEarly;
-            if (phase < 6) return hexMaxAliveMid;
-            return hexMaxAliveLate;
+            int baseMax;
+            if (phase < hexStartPhase + 1) baseMax = hexMaxAliveEarly;
+            else if (phase < 6) baseMax = hexMaxAliveMid;
+            else baseMax = hexMaxAliveLate;
+
+            int bonus = arenaDef != null ? Mathf.Max(0, arenaDef.HexMaxAliveBonus) : 0;
+            return Mathf.Max(1, baseMax + bonus);
         }
     }
 
@@ -302,7 +337,10 @@ public class EnemySpawner : MonoBehaviour
                 float distance = Vector2.Distance(candidate, playerPosition);
 
                 if (distance >= minSpawnDistance && IsFree(candidate, 0.5f))
-                    return arena.Clamp(candidate + Random.insideUnitCircle * 0.35f);
+                {
+                    Vector2 finalPoint = arena.Clamp(candidate + Random.insideUnitCircle * 0.35f);
+                    if (IsFree(finalPoint, 0.45f)) return finalPoint;
+                }
 
                 if (distance > bestDistance)
                 {
@@ -311,7 +349,27 @@ public class EnemySpawner : MonoBehaviour
                 }
             }
 
-            return arena.Clamp(best);
+            // Titik terbaik bisa saja jatuh di dalam prop setelah di-clamp;
+            // cari titik acak yang bebas di dalam arena sebelum menyerah.
+            Vector2 clampedBest = arena.Clamp(best);
+            if (IsFree(clampedBest, 0.5f)) return clampedBest;
+
+            for (int i = 0; i < 32; i++)
+            {
+                Vector2 areaMin = arena.InnerMin + new Vector2(0.75f, 0.75f);
+                Vector2 areaMax = arena.InnerMax - new Vector2(0.75f, 0.75f);
+                if (areaMax.x <= areaMin.x || areaMax.y <= areaMin.y) break;
+
+                Vector2 candidate = new Vector2(
+                    Random.Range(areaMin.x, areaMax.x),
+                    Random.Range(areaMin.y, areaMax.y));
+
+                if (Vector2.Distance(candidate, playerPosition) >= minSpawnDistance * 0.6f &&
+                    IsFree(candidate, 0.5f))
+                    return arena.Clamp(candidate);
+            }
+
+            return clampedBest;
         }
 
         // Fallback kalau scene tidak punya ArenaManager: pilih tepi arena.

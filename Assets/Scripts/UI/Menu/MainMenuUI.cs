@@ -22,7 +22,8 @@ public class MainMenuUI : MonoBehaviour
         Title,
         HowTo,
         Character,
-        Weapon
+        Weapon,
+        Arena
     }
 
     private enum Transition
@@ -41,9 +42,17 @@ public class MainMenuUI : MonoBehaviour
              "Tools > Wave Breaker > Setup Main Menu.")]
     [SerializeField] private Sprite jakePortrait;
 
+    [Tooltip("8 frame idle Jake (idle_down_0..idle_down_7) dari sheet yang sama " +
+             "dengan jakePortrait. Diisi otomatis oleh Tools > Wave Breaker > Setup Main Menu.")]
+    [SerializeField] private Sprite[] jakeIdleFrames;
+
     [Tooltip("Sprite Valentine (valentine_idle_down_0) dari Resources/Valentine. " +
              "Dipakai untuk potret besar dan ikon Valentine di menu.")]
     [SerializeField] private Sprite valentinePortrait;
+
+    [Tooltip("Sprite Rose (rose_idle_down_0) dari Resources/Rose. " +
+             "Kalau kosong, menu memuatnya otomatis dari Resources saat Play.")]
+    [SerializeField] private Sprite rosePortrait;
 
     [Tooltip("Sprite Scarlett (scarlett_idle_down_0) dari Resources/Scarlett. " +
              "Kalau kosong, menu memuatnya otomatis dari Resources saat Play.")]
@@ -69,10 +78,28 @@ public class MainMenuUI : MonoBehaviour
     private const int CirclePitch = 44;
     private const int NoticeY = 44;
 
+    // Kartu gambar arena di layar Pilih Arena (pengganti lingkaran): kartu
+    // membentang selebar panel, gambar miniatur arena di bagian atas kartu.
+    private const int ArenaCardBottomY = 82;
+    private const int ArenaCardHeight = 88;
+    private const int ArenaCardGap = 12;
+    private const int ArenaDetailFirstY = 71;
+    private const int ArenaDetailPitch = 10;
+
     private const int PortraitCenterX = 276;
     private const int PortraitCenterY = 104;
     private const int PortraitHeight = 96;
+    // Garis pijakan kaki potret (bayangan elips & jangkar animasi idle).
+    private const int PortraitFootY = PortraitCenterY - PortraitHeight / 2 + 2;
     private const int IconHeight = 13;
+
+    // Animasi idle potret menu: 8 frame (idle_down_0..7), loop 1 detik.
+    private const int MenuIdleFrameCount = 8;
+    private const float MenuIdleFps = 8f;
+
+    // Gembok prosedural di atas siluet karakter terkunci.
+    private const int LockBadgePixelHeight = 28;
+    private const int MiniLockPixelHeight = 9;
 
     // Preview besar senjata terpilih di layar Pilih Senjata (sebelah kiri
     // potret karakter). 84x60 px = tiap piksel sprite senjata jadi 3x3 px.
@@ -96,17 +123,18 @@ public class MainMenuUI : MonoBehaviour
     private const float CoinFlashTime = 0.3f;
 
     private static readonly string[] TitleLabels = { "MULAI", "CARA MAIN", "KELUAR" };
-    private static readonly string[] CharacterNames = { "JAKE", "VALENTINE", "SCARLETT" };
-    private static readonly string[] WeaponNames = { "PISTOL", "SHOTGUN", "RIFLE" };
+    private static readonly string[] CharacterNames = { "JAKE", "VALENTINE", "ROSE", "SCARLETT" };
+    private static readonly string[] WeaponNames = { "PISTOL", "SHOTGUN", "RIFLE", "SNIPER" };
 
     /// <summary>Harga koin. 0 = gratis/bawaan, -1 = belum tersedia.</summary>
-    private static readonly int[] CharacterPrices = { 0, 2000, 2500 };
-    private static readonly int[] WeaponPrices = { 0, 1000, 1500 };
+    private static readonly int[] CharacterPrices = { 0, 2000, 2500, 2500 };
+    private static readonly int[] WeaponPrices = { 0, 1000, 1500, 2000 };
 
     private static readonly string[][] CharacterInfo =
     {
         new[] { "TANPA SKILL" },
         new[] { "ARWAH PENYERANG" },
+        new[] { "BERJALAN CEPAT", "KECEPATAN +25%, MENUMPUK UPGRADE" },
         new[] { "GELOMBANG API TIAP TEMBAKAN KE-3", "BAKAR 3 DAMAGE PER DETIK SELAMA 3 DETIK" }
     };
 
@@ -116,7 +144,8 @@ public class MainMenuUI : MonoBehaviour
     {
         new[] { "DAMAGE 1 PER PELURU", "TEMBAK 4.5 PER DETIK", "MAX AMMO 6", "RELOAD 1.5 DETIK" },
         new[] { "DAMAGE 1 PER PELURU", "TEMBAK 1.3 PER DETIK", "MAX AMMO 4", "RELOAD 2 DETIK" },
-        new[] { "DAMAGE 1 PER PELURU", "TEMBAK 10 PER DETIK", "MAX AMMO 15", "RELOAD 1.7 DETIK" }
+        new[] { "DAMAGE 1 PER PELURU", "TEMBAK 10 PER DETIK", "MAX AMMO 15", "RELOAD 1.7 DETIK" },
+        new[] { "DAMAGE 5 PER PELURU", "TEMBAK 0.9 PER DETIK", "MAX AMMO 4", "RELOAD 2.2 DETIK", "PELURU MENEMBUS MUSUH" }
     };
 
     private const string LockedInfo = "BELUM TERBUKA";
@@ -129,7 +158,7 @@ public class MainMenuUI : MonoBehaviour
         "KONTROL",
         "MEKANIK RUN",
         "PLAYER",
-        "MUSUH DAN BOSS"
+        "MUSUH DAN BOS"
     };
 
     private static readonly string[][] HowToPages =
@@ -150,40 +179,43 @@ public class MainMenuUI : MonoBehaviour
             "#TUJUAN RUN",
             "BERTAHAN SAMPAI FASE 10 SELESAI",
             "NAIK FASE BERDASARKAN WAKTU",
-            "FASE 1 = 60 DETIK",
-            "FASE BERIKUTNYA = 120 DETIK",
+            "DURASI FASE = 90-170 DETIK",
+            "BOS AKHIR = SEKITAR 20 MENIT",
             "#PROGRES",
             "BUNUH MUSUH = ORB XP DAN KOIN JATUH",
             "AMBIL ORB UNTUK NAIK LEVEL",
             "NAIK LEVEL = PILIH 1 DARI 3 UPGRADE",
-            "KOIN DAN UNLOCK TERSIMPAN PERMANEN"
+            "KOIN DAN UNLOCK TERSIMPAN PERMANEN",
+            "HIT MASUK = KEBAL 0.6 DETIK"
         },
         new[]
         {
             "#KARAKTER DAN SENJATA",
             "JAKE GRATIS = TANPA SKILL",
             "VALENTINE 2000 = ARWAH PENYERANG",
-            "SETIAP KILL KAMU MEMUNCULKAN ARWAH",
-            "MAKS 6 ARWAH / BOSS KEBAL ARWAH",
+            "ARWAH: TIAP KILL / MAKS 6 / BOS KEBAL",
+            "ROSE 2500 = BERJALAN CEPAT",
+            "KECEPATAN +25% / MENUMPUK UPGRADE",
             "SCARLETT 2500 = GELOMBANG API",
             "TIAP TEMBAKAN KE-3 / BAKAR 3 DAMAGE PER DETIK",
             "PISTOL GRATIS = MAX AMMO 6",
             "SHOTGUN 1000 = MAX AMMO 4 / 6 PELURU SEBAR",
             "RIFLE 1500 = MAX AMMO 15 / TEMBAK CEPAT",
-            "HP DI HUD KIRI ATAS",
-            "HIT MASUK = KEBAL 0.6 DETIK"
+            "SNIPER 2000 = DAMAGE 5 / TEMBUS MUSUH",
+            "HP DI HUD KIRI ATAS"
         },
         new[]
         {
             "#MUSUH",
-            "SPIDER FASE 1+ = KEJAR DAN CAKAR",
-            "HEX CASTER FASE 2+ = JAGA JARAK / TEMBAK 3 ARAH",
-            "LEMGO FASE 3+ = TANK SERUDUKAN DAN HENTAK",
-            "GHOST FASE 4+ = HILANG LALU MENEBAS",
-            "#BOSS",
-            "MINI BOSS PADA FASE 5",
-            "BOSS FASE 10 = TARGET UNTUK MENANG",
-            "TIMER FASE BERHENTI SELAMA BOSS HIDUP",
+            "LABA-LABA PEMBURU FASE 1+ = KEJAR DAN CAKAR",
+            "PENYIHIR KUTUKAN FASE 2+ = JAGA JARAK / TEMBAK 3 ARAH",
+            "RAKSASA LEMGO FASE 3+ = TANK SERUDUKAN DAN HENTAK",
+            "HANTU PENYERGAP FASE 4+ = HILANG LALU MENEBAS",
+            "#BOS",
+            "MINI BOS FASE 5 = VEKTRA",
+            "BOS TERAKHIR FASE 10 = RATU RACUN",
+            "KALAHKAN BOS FASE 10 UNTUK MENANG",
+            "TIMER FASE BERHENTI SELAMA BOS HIDUP",
             "MUSUH MAKIN BANYAK TIAP FASE"
         }
     };
@@ -204,19 +236,35 @@ public class MainMenuUI : MonoBehaviour
     private static readonly Color32 TreeDark = new Color32(22, 36, 42, 255);
     private static readonly Color32 ErrorRed = new Color32(214, 48, 42, 255);
 
+    // Karakter terkunci di menu tampil sebagai siluet gelap kebiruan.
+    private static readonly Color LockedSilhouetteColor = new Color(0.30f, 0.28f, 0.40f, 1f);
+    private static readonly Color LockedIconTint = new Color(0.42f, 0.40f, 0.56f, 1f);
+
     private Camera cam;
     private GameObject content;
     private SpriteRenderer panelRenderer;
     private Texture2D panelTexture;
     private Sprite panelSprite;
     private SpriteRenderer portraitRenderer;
+    private SpriteRenderer portraitLockRenderer;
 
     private SpriteRenderer[] characterIcons;
+    private SpriteRenderer[] characterLockIcons;
     private SpriteRenderer[] weaponIcons;
     private SpriteRenderer weaponPreviewRenderer;
     private PixelSurface surface;
 
-    // Potret Scarlett cadangan dari Resources kalau field scene belum diisi.
+    // Gembok prosedural (badge besar di potret & gembok mini di ikon).
+    private Sprite lockBadgeSprite;
+    private Sprite miniLockSprite;
+
+    // Frame idle 8-frame per karakter (indeks = CharacterIndex).
+    private Sprite[][] characterIdleFrames;
+    private bool[] characterIdleFramesTried;
+
+    // Potret Rose/Scarlett cadangan dari Resources kalau field scene belum diisi.
+    private Sprite roseFallback;
+    private bool roseFallbackTried;
     private Sprite scarlettFallback;
     private bool scarlettFallbackTried;
 
@@ -228,10 +276,12 @@ public class MainMenuUI : MonoBehaviour
     private MenuScreen screen = MenuScreen.Title;
     private bool[] characterUnlocked;
     private bool[] weaponUnlocked;
+    private bool[] arenaUnlocked;
 
     private int titleIndex;
     private int characterIndex;
     private int weaponIndex;
+    private int arenaIndex;
 
     private bool hoverBack;
     private bool hoverNext;
@@ -248,6 +298,7 @@ public class MainMenuUI : MonoBehaviour
     private float screenShownAt;
     private float noticeTimer;
     private float coinFlashTimer;
+    private bool suppressGoToSound;
     private string notice;
 
     private Transition transition;
@@ -264,8 +315,10 @@ public class MainMenuUI : MonoBehaviour
 
         characterIndex = Mathf.Clamp(LoadoutSelection.CharacterIndex, 0, CharacterNames.Length - 1);
         weaponIndex = Mathf.Clamp(LoadoutSelection.WeaponIndex, 0, WeaponNames.Length - 1);
+        arenaIndex = Mathf.Clamp(LoadoutSelection.ArenaIndex, 0, ArenaCatalog.Count - 1);
 
         BuildUnlockState();
+        if (!arenaUnlocked[arenaIndex]) arenaIndex = 0;
         BuildContent();
         FitContent();
         if (cam != null) lastAspect = cam.aspect;
@@ -276,12 +329,16 @@ public class MainMenuUI : MonoBehaviour
     {
         characterUnlocked = new bool[CharacterNames.Length];
         weaponUnlocked = new bool[WeaponNames.Length];
+        arenaUnlocked = new bool[ArenaCatalog.Count];
 
         for (int i = 0; i < characterUnlocked.Length; i++)
             characterUnlocked[i] = PlayerUnlocks.IsCharacterUnlocked(i);
 
         for (int i = 0; i < weaponUnlocked.Length; i++)
             weaponUnlocked[i] = PlayerUnlocks.IsWeaponUnlocked(i);
+
+        for (int i = 0; i < arenaUnlocked.Length; i++)
+            arenaUnlocked[i] = PlayerUnlocks.IsArenaUnlocked(i);
     }
 
     /// <summary>
@@ -307,6 +364,18 @@ public class MainMenuUI : MonoBehaviour
     {
         if (panelSprite != null) Destroy(panelSprite);
         if (panelTexture != null) Destroy(panelTexture);
+        DestroySprite(ref lockBadgeSprite);
+        DestroySprite(ref miniLockSprite);
+    }
+
+    private static void DestroySprite(ref Sprite sprite)
+    {
+        if (sprite == null) return;
+
+        Texture2D texture = sprite.texture;
+        Destroy(sprite);
+        if (texture != null) Destroy(texture);
+        sprite = null;
     }
 
     private void BuildContent()
@@ -329,6 +398,21 @@ public class MainMenuUI : MonoBehaviour
         {
             characterIcons[i] = CreateRenderer("CharacterIcon" + i, sortingOrder + 2, content.transform);
             characterIcons[i].enabled = false;
+        }
+
+        // Gembok di atas siluet karakter yang masih terkunci (potret besar
+        // dan pojok kanan bawah ikon mini).
+        lockBadgeSprite = BuildLockBadgeSprite();
+        miniLockSprite = BuildMiniLockSprite();
+
+        portraitLockRenderer = CreateRenderer("CharacterPortraitLock", sortingOrder + 3, content.transform);
+        portraitLockRenderer.enabled = false;
+
+        characterLockIcons = new SpriteRenderer[CharacterNames.Length];
+        for (int i = 0; i < characterLockIcons.Length; i++)
+        {
+            characterLockIcons[i] = CreateRenderer("CharacterIconLock" + i, sortingOrder + 3, content.transform);
+            characterLockIcons[i].enabled = false;
         }
 
         // Ikon mini tiap senjata di lingkaran pilihan (sprite senjata asli).
@@ -547,6 +631,27 @@ public class MainMenuUI : MonoBehaviour
                     return true;
                 }
                 break;
+
+            case MenuScreen.Arena:
+                if (left || right)
+                {
+                    arenaIndex = Wrap(arenaIndex + (left ? -1 : 1), ArenaCatalog.Count);
+                    noticeTimer = 0f;
+                    return true;
+                }
+
+                if (confirm)
+                {
+                    ConfirmArena();
+                    return true;
+                }
+
+                if (back)
+                {
+                    GoTo(MenuScreen.Weapon);
+                    return true;
+                }
+                break;
         }
 
         return false;
@@ -604,7 +709,11 @@ public class MainMenuUI : MonoBehaviour
                 for (int i = 0; i < TitleLabels.Length; i++)
                 {
                     if (!TitleRowRect(i).Contains(point)) continue;
-                    if (titleIndex != i) titleIndex = i;
+                    if (titleIndex != i)
+                    {
+                        titleIndex = i;
+                        GameAudio.Play("ui_tick");
+                    }
                     break;
                 }
                 break;
@@ -623,6 +732,7 @@ public class MainMenuUI : MonoBehaviour
                     {
                         characterIndex = i;
                         noticeTimer = 0f;
+                        GameAudio.Play("ui_tick");
                     }
                     break;
                 }
@@ -638,6 +748,23 @@ public class MainMenuUI : MonoBehaviour
                     {
                         weaponIndex = i;
                         noticeTimer = 0f;
+                        GameAudio.Play("ui_tick");
+                    }
+                    break;
+                }
+
+                UpdateNavHover(point);
+                break;
+
+            case MenuScreen.Arena:
+                for (int i = 0; i < ArenaCatalog.Count; i++)
+                {
+                    if (!ArenaCardRect(i).Contains(point)) continue;
+                    if (arenaIndex != i)
+                    {
+                        arenaIndex = i;
+                        noticeTimer = 0f;
+                        GameAudio.Play("ui_tick");
                     }
                     break;
                 }
@@ -713,6 +840,27 @@ public class MainMenuUI : MonoBehaviour
 
                 if (NextNavRect().Contains(point)) ConfirmSelection(false);
                 break;
+
+            case MenuScreen.Arena:
+                for (int i = 0; i < ArenaCatalog.Count; i++)
+                {
+                    if (!ArenaCardRect(i).Contains(point)) continue;
+                    if (arenaIndex != i)
+                    {
+                        arenaIndex = i;
+                        noticeTimer = 0f;
+                    }
+                    return;
+                }
+
+                if (BackNavRect().Contains(point))
+                {
+                    GoTo(MenuScreen.Weapon);
+                    return;
+                }
+
+                if (NextNavRect().Contains(point)) ConfirmArena();
+                break;
         }
     }
 
@@ -754,7 +902,7 @@ public class MainMenuUI : MonoBehaviour
             else
             {
                 LoadoutSelection.WeaponIndex = index;
-                BeginRun();
+                GoTo(MenuScreen.Arena);
             }
             return;
         }
@@ -781,6 +929,9 @@ public class MainMenuUI : MonoBehaviour
         // Flash label koin seperti flash HUD fase saat fase naik.
         coinFlashTimer = CoinFlashTime;
 
+        suppressGoToSound = true;
+        GameAudio.Play("ui_buy");
+
         if (characters)
         {
             PlayerUnlocks.UnlockCharacter(index);
@@ -793,19 +944,47 @@ public class MainMenuUI : MonoBehaviour
             PlayerUnlocks.UnlockWeapon(index);
             weaponUnlocked[index] = true;
             LoadoutSelection.WeaponIndex = index;
-            BeginRun();
+            GoTo(MenuScreen.Arena);
         }
+    }
+
+    /// <summary>
+    /// Pilih arena lalu mulai run baru. Arena terkunci tidak bisa dimulai;
+    /// tampilkan syarat unlock-nya.
+    /// </summary>
+    private void ConfirmArena()
+    {
+        ArenaDefinition def = ArenaCatalog.Get(arenaIndex);
+        if (def == null) return;
+
+        if (arenaIndex >= 0 && arenaIndex < arenaUnlocked.Length && arenaUnlocked[arenaIndex])
+        {
+            LoadoutSelection.ArenaIndex = arenaIndex;
+            BeginRun();
+            return;
+        }
+
+        ArenaDefinition previous = arenaIndex > 0 ? ArenaCatalog.Get(arenaIndex - 1) : null;
+        if (previous != null)
+            ShowNotice("SELESAIKAN " + previous.DisplayName + " DULU");
+        else
+            ShowNotice("TERKUNCI");
     }
 
     private void ShowNotice(string text)
     {
         notice = text;
         noticeTimer = NoticeDuration;
+
+        GameAudio.Play("ui_error");
     }
 
     private void GoTo(MenuScreen next)
     {
         if (transition != Transition.None || screen == next) return;
+
+        if (suppressGoToSound) suppressGoToSound = false;
+        else GameAudio.Play((int)next < (int)screen ? "ui_back" : "ui_click");
 
         pendingScreen = next;
         startRunAfterFade = false;
@@ -816,6 +995,8 @@ public class MainMenuUI : MonoBehaviour
     private void BeginRun()
     {
         if (transition != Transition.None) return;
+
+        GameAudio.Play("ui_confirm");
 
         startRunAfterFade = true;
         transition = Transition.Out;
@@ -841,6 +1022,9 @@ public class MainMenuUI : MonoBehaviour
             case MenuScreen.Weapon:
                 DrawSelection(surface, false);
                 break;
+            case MenuScreen.Arena:
+                DrawArenaSelection(surface);
+                break;
         }
 
         ApplySurface(surface);
@@ -859,12 +1043,19 @@ public class MainMenuUI : MonoBehaviour
         panelRenderer.color = panelColor;
 
         if (portraitRenderer != null) SetRendererAlpha(portraitRenderer, alpha);
+        if (portraitLockRenderer != null) SetRendererAlpha(portraitLockRenderer, alpha);
         if (weaponPreviewRenderer != null) SetRendererAlpha(weaponPreviewRenderer, alpha);
 
         if (characterIcons != null)
         {
             for (int i = 0; i < characterIcons.Length; i++)
                 SetRendererAlpha(characterIcons[i], alpha);
+        }
+
+        if (characterLockIcons != null)
+        {
+            for (int i = 0; i < characterLockIcons.Length; i++)
+                SetRendererAlpha(characterLockIcons[i], alpha);
         }
 
         if (weaponIcons != null)
@@ -1407,6 +1598,10 @@ public class MainMenuUI : MonoBehaviour
         DrawFog(surface);
         DrawVignette(surface);
 
+        // Panggung potret di kanan: cahaya lembut + bayangan kaki. Karakter
+        // yang belum terbuka memakai panggung kebiruan dan siluet gelap.
+        DrawPortraitStage(surface, characters && !isUnlocked);
+
         PixelFont.DrawShadowed(surface, characters ? "PILIH KARAKTER" : "PILIH SENJATA",
             NavButtonMargin, 186, PixelPalette.Text, PixelPalette.TextShadow, 2);
         surface.Fill(NavButtonMargin, 181, PanelWidth - NavButtonMargin * 2, 1, DividerColor);
@@ -1448,6 +1643,311 @@ public class MainMenuUI : MonoBehaviour
             PixelFont.DrawCentered(surface, notice, PanelWidth / 2, NoticeY,
                 ErrorRed, 2, true);
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Arena Selection (chapter arena: unlock permanen setelah menang)
+    // ------------------------------------------------------------------
+
+    private void DrawArenaSelection(PixelSurface surface)
+    {
+        int count = ArenaCatalog.Count;
+        if (count <= 0) return;
+
+        DrawFog(surface);
+        DrawVignette(surface);
+
+        PixelFont.DrawShadowed(surface, "PILIH ARENA",
+            NavButtonMargin, 186, PixelPalette.Text, PixelPalette.TextShadow, 2);
+        surface.Fill(NavButtonMargin, 181, PanelWidth - NavButtonMargin * 2, 1, DividerColor);
+
+        int selected = Mathf.Clamp(arenaIndex, 0, count - 1);
+        ArenaDefinition def = ArenaCatalog.Get(selected);
+        bool isUnlocked = selected < arenaUnlocked.Length && arenaUnlocked[selected];
+
+        // Pilihan arena berbentuk kartu gambar besar (miniatur arena asli).
+        for (int i = 0; i < count; i++)
+            DrawArenaCard(surface, i, i == selected, i < arenaUnlocked.Length && arenaUnlocked[i]);
+
+        // Detail arena terpilih di bawah kartu. Baris pertama dari InfoLines
+        // dilewati karena tema sudah tertulis di dalam kartu; arena terkunci
+        // menampilkan syarat unlock-nya menggantikan baris kedua.
+        string[] info = def != null ? def.InfoLines : null;
+        int start = info != null && info.Length > 1 && info[0] == def.ThemeName ? 1 : 0;
+        string line1 = info != null && info.Length > start ? info[start] : null;
+        string line2 = info != null && info.Length > start + 1 ? info[start + 1] : null;
+
+        if (!isUnlocked)
+        {
+            ArenaDefinition previous = selected > 0 ? ArenaCatalog.Get(selected - 1) : null;
+            line2 = previous != null
+                ? "KUNCI: SELESAIKAN " + previous.DisplayName
+                : "TERKUNCI";
+        }
+        else if (string.IsNullOrEmpty(line2) && def != null && def.PillarCount > 0)
+        {
+            line2 = def.PillarCount + " PILAR";
+        }
+
+        if (!string.IsNullOrEmpty(line1))
+            PixelFont.DrawCentered(surface, line1, PanelWidth / 2, ArenaDetailFirstY,
+                Cream, 1, true);
+        if (!string.IsNullOrEmpty(line2))
+            PixelFont.DrawCentered(surface, line2, PanelWidth / 2,
+                ArenaDetailFirstY - ArenaDetailPitch,
+                isUnlocked ? DimText : ErrorRed, 1, true);
+
+        DrawBottomBar(surface);
+
+        string nextLabel = isUnlocked ? "MULAI" : "TERKUNCI";
+        DrawNavButton(surface, BackNavRect(), "KEMBALI", hoverBack, true);
+        DrawNavButton(surface, NextNavRect(), nextLabel, hoverNext, isUnlocked);
+
+        string hint = isUnlocked
+            ? "ENTER MULAI   ESC KEMBALI"
+            : "KALAHKAN BOS ARENA SEBELUMNYA UNTUK MEMBUKA   ESC KEMBALI";
+        PixelFont.DrawCentered(surface, hint, PanelWidth / 2, BarHeight + 4, DimText, 1, true);
+
+        if (noticeTimer > 0f && !string.IsNullOrEmpty(notice))
+        {
+            // Skala 1 di y=47 supaya tidak menabrak dua baris detail di atasnya.
+            PixelFont.DrawCentered(surface, notice, PanelWidth / 2, 47,
+                ErrorRed, 1, true);
+        }
+    }
+
+    /// <summary>
+    /// Satu kartu pilihan arena: gambar miniatur arena di bagian atas, nama
+    /// dan tema di bawahnya. Terpilih = border emas berdenyut; terkunci =
+    /// gambar digelapkan dengan gembok besar di tengah.
+    /// </summary>
+    private void DrawArenaCard(PixelSurface surface, int index, bool selected, bool unlocked)
+    {
+        ArenaDefinition def = ArenaCatalog.Get(index);
+        if (def == null) return;
+
+        RectInt rect = ArenaCardRect(index);
+
+        if (selected)
+        {
+            surface.Fill(rect.x - 2, rect.y - 2, rect.width + 4, rect.height + 4,
+                new Color32(120, 80, 30, 70));
+        }
+
+        Color32 border = selected
+            ? (Mathf.Sin(clock * 4.2f) > 0f ? PixelPalette.Gold : PixelPalette.RedLight)
+            : DimBorder;
+        surface.Fill(rect.x, rect.y, rect.width, rect.height, border);
+
+        Color32 back = !unlocked
+            ? new Color32(24, 26, 40, 255)
+            : selected ? CardBackSelected : CardBack;
+        surface.Fill(rect.x + 2, rect.y + 2, rect.width - 4, rect.height - 4, back);
+        surface.Frame(rect.x + 2, rect.y + 2, rect.width - 4, rect.height - 4,
+            new Color32(90, 72, 50, 180));
+
+        // Gambar arena: inset 5 px, label di bawahnya setinggi 27 px.
+        var image = new RectInt(rect.x + 5, rect.y + 27, rect.width - 10, rect.height - 32);
+        DrawArenaPreview(surface, def, image, unlocked);
+
+        if (!unlocked)
+        {
+            DrawBigLock(surface,
+                image.x + image.width / 2,
+                image.y + image.height / 2);
+        }
+
+        surface.Fill(rect.x + 5, rect.y + 25, rect.width - 10, 1, DividerColor);
+
+        int centerX = rect.x + rect.width / 2;
+        Color32 nameColor = !unlocked ? DimText
+            : selected ? PixelPalette.Gold : Cream;
+        PixelFont.DrawCentered(surface, def.DisplayName ?? string.Empty, centerX,
+            rect.y + 5, nameColor, 2, true);
+
+        Color32 themeColor = unlocked && selected ? Cream : DimText;
+        PixelFont.DrawCentered(surface, def.ThemeName ?? string.Empty, centerX,
+            rect.y + 18, themeColor, 1, true);
+    }
+
+    /// <summary>
+    /// Miniatur arena dilihat dari atas, digambar dari data asli def:
+    /// lantai ubin berpola sesuai warna tema, dinding tepi, pilar dan batu
+    /// pada posisi aslinya yang diskalakan ke rect gambar. Arena terkunci
+    /// memakai palet yang digelapkan ke arah biru.
+    /// </summary>
+    private static void DrawArenaPreview(PixelSurface surface, ArenaDefinition def,
+        RectInt rect, bool unlocked)
+    {
+        if (def == null || rect.width < 8 || rect.height < 8) return;
+
+        Color32 P(Color32 color) => !unlocked ? DarkenForLock(color) : color;
+
+        bool dusk = def.Index == 0;
+
+        Color32 floorA = P(ShadeColor(def.BackgroundColor, 3.0f));
+        Color32 floorB = P(ShadeColor(def.BackgroundColor, 2.35f));
+        Color32 wall = P(ShadeColor(def.BackgroundColor, 3.4f));
+        Color32 wallTop = P(ShadeColor(def.BackgroundColor, 4.4f));
+        Color32 pillarBase = P(dusk ? new Color32(92, 86, 116, 255) : new Color32(150, 104, 68, 255));
+        Color32 pillarHi = P(dusk ? new Color32(150, 146, 176, 255) : new Color32(196, 158, 110, 255));
+        Color32 pillarDark = P(dusk ? new Color32(40, 34, 52, 255) : new Color32(84, 56, 38, 255));
+        Color32 rockBase = P(dusk ? new Color32(104, 98, 128, 255) : new Color32(132, 92, 60, 255));
+        Color32 rockHi = P(dusk ? new Color32(140, 134, 164, 255) : new Color32(170, 126, 88, 255));
+
+        const int wallT = 4;
+
+        // Dinding tepi, lalu lantai di dalamnya.
+        surface.Fill(rect.x, rect.y, rect.width, rect.height, wall);
+        surface.Fill(rect.x, rect.y + rect.height - wallT, rect.width, wallT, wallTop);
+
+        int fx = rect.x + wallT;
+        int fy = rect.y + wallT;
+        int fw = rect.width - wallT * 2;
+        int fh = rect.height - wallT * 2;
+        if (fw <= 0 || fh <= 0) return;
+
+        surface.Fill(fx, fy, fw, fh, floorB);
+
+        const int tile = 8;
+        for (int ty = fy; ty < fy + fh; ty += tile)
+        {
+            for (int tx = fx; tx < fx + fw; tx += tile)
+            {
+                if ((((tx - fx) / tile) + ((ty - fy) / tile)) % 2 != 0) continue;
+                surface.Fill(tx, ty, Mathf.Min(tile, fx + fw - tx),
+                    Mathf.Min(tile, fy + fh - ty), floorA);
+            }
+        }
+
+        float sizeX = Mathf.Max(1f, def.Size.x);
+        float sizeY = Mathf.Max(1f, def.Size.y);
+
+        int MapX(Vector2 pos)
+        {
+            float t = Mathf.Clamp01((pos.x - (def.Center.x - def.Size.x * 0.5f)) / sizeX);
+            return fx + Mathf.RoundToInt(t * (fw - 1));
+        }
+
+        int MapY(Vector2 pos)
+        {
+            float t = Mathf.Clamp01((pos.y - (def.Center.y - def.Size.y * 0.5f)) / sizeY);
+            return fy + Mathf.RoundToInt(t * (fh - 1));
+        }
+
+        // Batu: bongkahan kecil 6x4 dengan puncak terang.
+        if (def.Rocks != null)
+        {
+            for (int i = 0; i < def.Rocks.Length; i++)
+            {
+                Vector2 pos = def.RockPosition(i);
+                int rx = Mathf.Clamp(MapX(pos) - 3, fx, fx + fw - 6);
+                int ry = Mathf.Clamp(MapY(pos) - 2, fy, fy + fh - 4);
+
+                surface.Fill(rx, ry, 6, 4, pillarDark);
+                surface.Fill(rx + 1, ry + 1, 4, 2, rockBase);
+                surface.Fill(rx + 1, ry + 2, 4, 1, rockHi);
+            }
+        }
+
+        // Pilar: kotak lebih besar dengan sisi terang dan bayangan bawah.
+        if (def.Pillars != null)
+        {
+            int pw = Mathf.Max(7, fw / 16);
+            int ph = Mathf.Max(6, fh / 8);
+
+            for (int i = 0; i < def.Pillars.Length; i++)
+            {
+                Vector2 pos = def.PillarPosition(i);
+                int px = Mathf.Clamp(MapX(pos) - pw / 2, fx, fx + fw - pw);
+                int py = Mathf.Clamp(MapY(pos) - ph / 2, fy, fy + fh - ph);
+
+                surface.Fill(px, py, pw, ph, pillarDark);
+                surface.Fill(px + 1, py + 1, pw - 2, ph - 2, pillarBase);
+                surface.Fill(px + 1, py + ph - 2, pw - 2, 1, pillarHi);
+                surface.Fill(px + 1, py + ph - 3, 1, ph - 3, pillarHi);
+                surface.Fill(px + 1, py + 1, pw - 2, 1, pillarDark);
+            }
+        }
+
+        // Dekorasi tema di pojok kanan atas lantai.
+        if (dusk)
+        {
+            DrawCrescent(surface, fx + fw - 11, fy + fh - 9, 6, P(PixelPalette.Gold), 1);
+            surface.Px(fx + fw - 24, fy + fh - 6, P(Cream));
+            surface.Px(fx + fw - 19, fy + fh - 13, P(Cream));
+        }
+        else if (def.Index == 1)
+        {
+            int sunX = fx + fw - 11;
+            int sunY = fy + fh - 9;
+            DrawDisc(surface, sunX, sunY, 5, P(new Color32(246, 190, 90, 255)));
+            DrawDisc(surface, sunX, sunY, 3, P(new Color32(255, 220, 140, 255)));
+
+            // Garis bukit pasir di bagian bawah lantai.
+            Color32 dune = P(new Color32(150, 70, 44, 255));
+            surface.Fill(fx + 3, fy + 2, fw / 3, 1, dune);
+            surface.Fill(fx + fw / 2, fy + 4, fw / 3, 1, dune);
+        }
+    }
+
+    /// <summary>Gembok besar (piringan gelap + badan gembok emas) untuk preview arena terkunci.</summary>
+    private static void DrawBigLock(PixelSurface surface, int cx, int cy)
+    {
+        DrawDisc(surface, cx, cy + 3, 16, new Color32(18, 16, 24, 235));
+        DrawRing(surface, cx, cy + 3, 16, 1, new Color32(158, 118, 54, 240));
+
+        Color32 outline = new Color32(42, 28, 18, 255);
+        Color32 gold = new Color32(244, 196, 84, 255);
+        Color32 goldLight = new Color32(255, 228, 142, 255);
+        Color32 goldDark = new Color32(186, 132, 48, 255);
+        Color32 keyhole = new Color32(44, 30, 20, 255);
+        Color32 steel = new Color32(146, 152, 170, 255);
+        Color32 steelDark = new Color32(88, 92, 108, 255);
+
+        int bx = cx - 13;
+        int by = cy - 11;
+        const int bw = 26;
+        const int bh = 17;
+
+        // Shackle di atas badan gembok.
+        surface.Fill(bx + 4, by + bh, 4, 6, steelDark);
+        surface.Fill(bx + bw - 8, by + bh, 4, 6, steelDark);
+        surface.Fill(bx + 4, by + bh + 4, bw - 8, 4, outline);
+        surface.Fill(bx + 5, by + bh + 5, bw - 10, 2, steel);
+        surface.Fill(bx + 5, by + bh, 1, 5, steel);
+
+        // Badan gembok.
+        surface.Fill(bx, by, bw, bh, outline);
+        surface.Fill(bx + 2, by + 2, bw - 4, bh - 4, gold);
+        surface.Fill(bx + 2, by + bh - 5, bw - 4, 3, goldLight);
+        surface.Fill(bx + 2, by + bh - 3, bw - 4, 1, goldDark);
+        surface.Fill(bx + bw - 4, by + 2, 2, bh - 4, goldDark);
+
+        // Lubang kunci.
+        surface.Fill(cx - 1, cy - 4, 3, 6, keyhole);
+        DrawDisc(surface, cx, cy + 3, 2, keyhole);
+    }
+
+    private static Color32 ShadeColor(Color32 color, float factor)
+    {
+        return new Color32(
+            (byte)Mathf.RoundToInt(Mathf.Clamp(color.r * factor, 0f, 255f)),
+            (byte)Mathf.RoundToInt(Mathf.Clamp(color.g * factor, 0f, 255f)),
+            (byte)Mathf.RoundToInt(Mathf.Clamp(color.b * factor, 0f, 255f)),
+            255);
+    }
+
+    /// <summary>Versi gelap kebiruan dari sebuah warna untuk arena yang masih terkunci.</summary>
+    private static Color32 DarkenForLock(Color32 color)
+    {
+        const float keep = 0.38f;
+        const float mix = 1f - keep;
+        return new Color32(
+            (byte)Mathf.RoundToInt(color.r * keep + 38f * mix),
+            (byte)Mathf.RoundToInt(color.g * keep + 42f * mix),
+            (byte)Mathf.RoundToInt(color.b * keep + 66f * mix),
+            255);
     }
 
     private static void DrawSelectionInfo(PixelSurface surface, bool characters,
@@ -1533,14 +2033,16 @@ public class MainMenuUI : MonoBehaviour
     private void DrawCircleIcon(PixelSurface surface, int cx, int cy,
         bool characters, int variant, bool unlocked)
     {
+        // Ikon Jake/Valentine/Rose/Scarlett memakai sprite asli lewat
+        // SpriteRenderer (terkunci = siluet gelap + gembok mini), jadi tidak
+        // perlu menggambar apa pun di surface.
+        if (characters && CharacterSpriteAvailable(variant)) return;
+
         if (!unlocked)
         {
             DrawLock(surface, cx - 4, cy - 4);
             return;
         }
-
-        // Ikon Jake/Valentine/Scarlett digambar oleh SpriteRenderer asli.
-        if (characters && (jakePortrait != null || valentinePortrait != null || ResolveScarlettPortrait() != null)) return;
 
         // Ikon senjata memakai sprite senjata asli (sama dengan di tangan
         // player), digambar oleh SpriteRenderer di UpdatePortrait.
@@ -1563,12 +2065,17 @@ public class MainMenuUI : MonoBehaviour
         {
             Color32 skin = new Color32(238, 201, 164, 255);
             Color32 tunic = variant == 1 ? new Color32(150, 158, 172, 255)
-                : variant == 2 ? new Color32(92, 64, 142, 255)
+                : variant == 2 ? new Color32(72, 132, 84, 255)
+                : variant == 3 ? new Color32(142, 48, 46, 255)
                 : new Color32(72, 132, 84, 255);
             Color32 pants = variant == 1 ? new Color32(96, 102, 114, 255)
-                : variant == 2 ? new Color32(46, 36, 62, 255)
+                : variant == 2 ? new Color32(54, 44, 70, 255)
+                : variant == 3 ? new Color32(62, 34, 32, 255)
                 : new Color32(66, 50, 38, 255);
-            Color32 hair = new Color32(112, 72, 46, 255);
+            Color32 hair = variant == 1 ? new Color32(168, 168, 176, 255)
+                : variant == 2 ? new Color32(112, 72, 140, 255)
+                : variant == 3 ? new Color32(214, 170, 96, 255)
+                : new Color32(112, 72, 46, 255);
             Color32 dark = new Color32(44, 34, 30, 255);
 
             Block(-5, -13, 4, 6, pants);
@@ -1750,37 +2257,176 @@ public class MainMenuUI : MonoBehaviour
     }
 
     /// <summary>
-    /// Menaruh potret karakter (sprite asli) besar di sisi kanan, sesuai
-    /// referensi. Tampil di layar karakter (kalau terbuka) dan layar senjata.
-    /// Valentine memakai art rambut peraknya sendiri kalau sudah tersedia.
+    /// Panggung potret di sisi kanan: cahaya lembut di belakang karakter
+    /// (hangat kalau terbuka, kebiruan kalau terkunci) dan bayangan elips di
+    /// bawah kaki supaya karakter terlihat berdiri, bukan melayang. Digambar
+    /// di surface panel, jadi selalu berada di belakang SpriteRenderer potret.
+    /// </summary>
+    private static void DrawPortraitStage(PixelSurface surface, bool locked)
+    {
+        Color32 outer = locked ? new Color32(40, 44, 78, 84) : new Color32(78, 34, 26, 80);
+        Color32 mid = locked ? new Color32(52, 58, 100, 96) : new Color32(104, 46, 32, 92);
+        Color32 inner = locked ? new Color32(68, 74, 122, 104) : new Color32(128, 60, 38, 96);
+
+        int glowY = PortraitCenterY + 4;
+        DrawEllipse(surface, PortraitCenterX, glowY, 54, 56, outer);
+        DrawEllipse(surface, PortraitCenterX, glowY, 43, 46, mid);
+        DrawEllipse(surface, PortraitCenterX, glowY, 31, 34, inner);
+
+        DrawEllipse(surface, PortraitCenterX, PortraitFootY - 1, 21, 4, new Color32(10, 8, 12, 150));
+        DrawEllipse(surface, PortraitCenterX, PortraitFootY - 1, 13, 2, new Color32(6, 5, 8, 190));
+    }
+
+    private static void DrawEllipse(PixelSurface surface, int cx, int cy,
+        int rx, int ry, Color32 color)
+    {
+        if (rx <= 0 || ry <= 0) return;
+
+        for (int y = -ry; y <= ry; y++)
+        {
+            float t = 1f - (float)(y * y) / (ry * ry);
+            if (t < 0f) continue;
+
+            int span = Mathf.RoundToInt(rx * Mathf.Sqrt(t));
+            surface.Fill(cx - span, cy + y, span * 2 + 1, 1, color);
+        }
+    }
+
+    /// <summary>
+    /// Gembok badge (28x28) yang menimpa potret besar karakter terkunci:
+    /// piringan gelap bergaris emas dengan gembok emas di tengah.
+    /// </summary>
+    private Sprite BuildLockBadgeSprite()
+    {
+        var surface = new PixelSurface(28, 28);
+
+        DrawDisc(surface, 14, 14, 13, new Color32(214, 160, 70, 46));
+        DrawDisc(surface, 14, 14, 12, new Color32(20, 16, 14, 222));
+        DrawRing(surface, 14, 14, 12, 1, new Color32(158, 118, 54, 240));
+
+        Color32 outline = new Color32(42, 28, 18, 255);
+        Color32 gold = new Color32(244, 196, 84, 255);
+        Color32 goldLight = new Color32(255, 228, 142, 255);
+        Color32 goldDark = new Color32(186, 132, 48, 255);
+        Color32 keyhole = new Color32(44, 30, 20, 255);
+        Color32 steel = new Color32(146, 152, 170, 255);
+        Color32 steelLight = new Color32(212, 218, 234, 255);
+        Color32 steelDark = new Color32(88, 92, 108, 255);
+
+        const int lx = 7;
+        const int ly = 5;
+
+        // Badan gembok (14x11) dengan outline 1 px.
+        surface.Fill(lx, ly, 14, 11, outline);
+        surface.Fill(lx + 1, ly + 1, 12, 9, gold);
+        surface.Fill(lx + 1, ly + 8, 12, 2, goldLight);
+        surface.Fill(lx + 1, ly + 1, 12, 1, goldDark);
+        surface.Fill(lx + 12, ly + 1, 1, 9, goldDark);
+
+        // Lubang kunci.
+        surface.Fill(lx + 6, ly + 5, 3, 3, keyhole);
+        surface.Fill(lx + 7, ly + 2, 1, 3, keyhole);
+
+        // Gagang gembok melengkung (tinggi total 18 px).
+        surface.Fill(lx + 2, ly + 11, 3, 6, steel);
+        surface.Fill(lx + 9, ly + 11, 3, 6, steel);
+        surface.Fill(lx + 3, ly + 16, 8, 2, steel);
+        surface.Fill(lx + 2, ly + 12, 1, 5, steelLight);
+        surface.Fill(lx + 3, ly + 17, 6, 1, steelLight);
+        surface.Fill(lx + 4, ly + 11, 1, 5, steelDark);
+        surface.Fill(lx + 9, ly + 11, 1, 5, steelDark);
+
+        return surface.ToSprite(pixelsPerUnit, "CharacterLockBadge");
+    }
+
+    /// <summary>Gembok kecil (9x9) di pojok kanan bawah ikon karakter terkunci.</summary>
+    private Sprite BuildMiniLockSprite()
+    {
+        var surface = new PixelSurface(9, 9);
+
+        Color32 outline = new Color32(42, 28, 18, 255);
+        Color32 gold = new Color32(244, 196, 84, 255);
+        Color32 goldLight = new Color32(255, 228, 142, 255);
+        Color32 keyhole = new Color32(44, 30, 20, 255);
+        Color32 steel = new Color32(188, 194, 212, 255);
+        Color32 steelDark = new Color32(108, 112, 128, 255);
+
+        // Badan gembok (9x6) dengan outline 1 px.
+        surface.Fill(0, 0, 9, 6, outline);
+        surface.Fill(1, 1, 7, 4, gold);
+        surface.Fill(1, 4, 7, 1, goldLight);
+        surface.Fill(4, 2, 1, 2, keyhole);
+
+        // Gagang gembok.
+        surface.Fill(2, 6, 2, 2, steelDark);
+        surface.Fill(5, 6, 2, 2, steelDark);
+        surface.Fill(3, 7, 3, 2, steel);
+        surface.Fill(2, 6, 1, 2, steel);
+        surface.Fill(5, 6, 1, 2, steelDark);
+
+        return surface.ToSprite(pixelsPerUnit, "CharacterLockMini");
+    }
+
+    /// <summary>
+    /// Menaruh potret karakter besar beranimasi idle (8 frame) di sisi kanan,
+    /// sesuai referensi 20 Minutes Till Dawn. Tampil di layar karakter (kalau
+    /// terkunci menjadi siluet gelap + gembok) dan layar senjata. Ikon mini di
+    /// lingkaran pilihan memakai frame pertama karakter yang sama.
     /// </summary>
     private void UpdatePortrait()
     {
         bool selectionScreen = screen == MenuScreen.Character || screen == MenuScreen.Weapon;
+        bool characterScreen = screen == MenuScreen.Character;
 
-        bool showPortrait = screen == MenuScreen.Weapon ||
-            (screen == MenuScreen.Character &&
-             characterIndex >= 0 && characterIndex < characterUnlocked.Length &&
-             characterUnlocked[characterIndex]);
+        int portraitCharacter = -1;
+        if (screen == MenuScreen.Weapon)
+            portraitCharacter = Mathf.Clamp(LoadoutSelection.CharacterIndex, 0, CharacterNames.Length - 1);
+        else if (characterScreen)
+            portraitCharacter = characterIndex;
 
-        bool showCharacterIcons = screen == MenuScreen.Character &&
-            (jakePortrait != null || valentinePortrait != null || ResolveScarlettPortrait() != null);
+        bool portraitLocked = characterScreen &&
+            portraitCharacter >= 0 && portraitCharacter < characterUnlocked.Length &&
+            !characterUnlocked[portraitCharacter];
+
+        int bob = Mathf.RoundToInt(Mathf.Sin(clock * 2.2f) * 1.2f);
+        int footY = PortraitFootY + bob;
 
         if (portraitRenderer != null)
         {
-            Sprite portrait = PortraitSpriteFor(screen == MenuScreen.Weapon
-                ? LoadoutSelection.CharacterIndex
-                : characterIndex);
-
-            if (!showPortrait || portrait == null)
+            Sprite[] frames = selectionScreen ? IdleFramesFor(portraitCharacter) : null;
+            if (frames == null || frames.Length == 0)
             {
                 portraitRenderer.enabled = false;
             }
             else
             {
-                int bob = Mathf.RoundToInt(Mathf.Sin(clock * 2.2f) * 1.2f);
-                PlaceSprite(portraitRenderer, portrait, sortingOrder + 1,
-                    PortraitCenterX, PortraitCenterY + bob, PortraitHeight);
+                // Tiap karakter beda fase supaya tidak bergerak serempak.
+                int frameOffset = Mathf.Max(0, portraitCharacter) * 2;
+                int frameIndex = Wrap(
+                    Mathf.FloorToInt(clock * MenuIdleFps + frameOffset), frames.Length);
+
+                Sprite reference = frames[0] != null ? frames[0] : frames[frameIndex];
+                Sprite frame = frames[frameIndex] != null ? frames[frameIndex] : reference;
+
+                PlaceSpriteAnchored(portraitRenderer, frame, reference, sortingOrder + 1,
+                    PortraitCenterX, footY, PortraitHeight);
+
+                // Terkunci = siluet gelap; terbuka = warna asli.
+                portraitRenderer.color = portraitLocked ? LockedSilhouetteColor : Color.white;
+            }
+        }
+
+        if (portraitLockRenderer != null)
+        {
+            if (!selectionScreen || !portraitLocked || lockBadgeSprite == null)
+            {
+                portraitLockRenderer.enabled = false;
+            }
+            else
+            {
+                PlaceSprite(portraitLockRenderer, lockBadgeSprite, sortingOrder + 3,
+                    PortraitCenterX, PortraitCenterY + 2 + bob, LockBadgePixelHeight);
+                portraitLockRenderer.color = Color.white;
             }
         }
 
@@ -1788,17 +2434,34 @@ public class MainMenuUI : MonoBehaviour
         {
             for (int i = 0; i < characterIcons.Length; i++)
             {
-                Sprite icon = PortraitSpriteFor(i);
-                bool show = showCharacterIcons && icon != null &&
-                    i < characterUnlocked.Length && characterUnlocked[i];
+                bool locked = i < characterUnlocked.Length && !characterUnlocked[i];
+                Sprite icon = characterScreen ? PortraitSpriteFor(i) : null;
+                bool show = icon != null;
+
                 if (!show)
                 {
                     characterIcons[i].enabled = false;
-                    continue;
+                }
+                else
+                {
+                    PlaceSprite(characterIcons[i], icon, sortingOrder + 2,
+                        CircleX(i), CircleCenterY, IconHeight);
+                    characterIcons[i].color = locked ? LockedIconTint : Color.white;
                 }
 
-                PlaceSprite(characterIcons[i], icon, sortingOrder + 2,
-                    CircleX(i), CircleCenterY, IconHeight);
+                if (characterLockIcons != null && i < characterLockIcons.Length)
+                {
+                    if (!show || !locked || miniLockSprite == null)
+                    {
+                        characterLockIcons[i].enabled = false;
+                    }
+                    else
+                    {
+                        PlaceSprite(characterLockIcons[i], miniLockSprite, sortingOrder + 3,
+                            CircleX(i) + 5, CircleCenterY - 5, MiniLockPixelHeight);
+                        characterLockIcons[i].color = Color.white;
+                    }
+                }
             }
         }
 
@@ -1834,9 +2497,9 @@ public class MainMenuUI : MonoBehaviour
             }
             else
             {
-                int bob = Mathf.RoundToInt(Mathf.Sin(clock * 2.2f + 1.1f) * 1.2f);
+                int weaponBob = Mathf.RoundToInt(Mathf.Sin(clock * 2.2f + 1.1f) * 1.2f);
                 PlaceSpriteFitted(weaponPreviewRenderer, weapon, sortingOrder + 1,
-                    WeaponPreviewCenterX, WeaponPreviewCenterY + bob,
+                    WeaponPreviewCenterX, WeaponPreviewCenterY + weaponBob,
                     WeaponPreviewWidth, WeaponPreviewHeight);
             }
         }
@@ -1845,22 +2508,149 @@ public class MainMenuUI : MonoBehaviour
     }
 
     /// <summary>
-    /// Sprite potret per karakter. Valentine (indeks 1) dan Scarlett (indeks 2)
-    /// memakai art masing-masing; selain itu fallback ke potret Jake.
+    /// Sprite potret per karakter (frame pertama / idle_down_0). Valentine
+    /// (indeks 1), Rose (indeks 2), dan Scarlett (indeks 3) memakai art
+    /// masing-masing; selain itu Jake.
     /// </summary>
     private Sprite PortraitSpriteFor(int characterIdx)
     {
-        if (characterIdx == WaveBreakerBootstrap.ValentineIndex &&
-            valentinePortrait != null)
-            return valentinePortrait;
+        Sprite[] frames = IdleFramesFor(characterIdx);
+        return frames != null && frames.Length > 0 ? frames[0] : null;
+    }
 
-        if (characterIdx == WaveBreakerBootstrap.ScarlettIndex)
+    private bool CharacterSpriteAvailable(int characterIdx)
+    {
+        Sprite[] frames = IdleFramesFor(characterIdx);
+        return frames != null && frames.Length > 0;
+    }
+
+    /// <summary>
+    /// Daftar frame idle (idle_down_0..7) untuk animasi potret menu.
+    /// Valentine/Rose/Scarlett dimuat dari folder Resources masing-masing;
+    /// Jake memakai array jakeIdleFrames yang diisi Setup Main Menu (karena
+    /// sheet Jake ada di luar Resources). Kalau frame tidak lengkap, potret
+    /// turun ke frame statis.
+    /// </summary>
+    private Sprite[] IdleFramesFor(int characterIdx)
+    {
+        if (characterIdx < 0 || characterIdx >= CharacterNames.Length) return null;
+
+        if (characterIdleFrames == null)
         {
-            Sprite scarlett = ResolveScarlettPortrait();
-            if (scarlett != null) return scarlett;
+            characterIdleFrames = new Sprite[CharacterNames.Length][];
+            characterIdleFramesTried = new bool[CharacterNames.Length];
         }
 
-        return jakePortrait;
+        if (characterIdleFramesTried[characterIdx]) return characterIdleFrames[characterIdx];
+        characterIdleFramesTried[characterIdx] = true;
+
+        Sprite[] frames;
+        if (characterIdx == WaveBreakerBootstrap.ValentineIndex)
+        {
+            frames = LoadIdleFramesFromResources("Valentine", "valentine_idle_down_");
+            if (frames == null) frames = SinglePortrait(valentinePortrait);
+        }
+        else if (characterIdx == WaveBreakerBootstrap.RoseIndex)
+        {
+            frames = LoadIdleFramesFromResources("Rose", "rose_idle_down_");
+            if (frames == null) frames = SinglePortrait(ResolveRosePortrait());
+        }
+        else if (characterIdx == WaveBreakerBootstrap.ScarlettIndex)
+        {
+            frames = LoadIdleFramesFromResources("Scarlett", "scarlett_idle_down_");
+            if (frames == null) frames = SinglePortrait(ResolveScarlettPortrait());
+        }
+        else
+        {
+            frames = CompactFrames(jakeIdleFrames);
+            if (frames == null) frames = SinglePortrait(jakePortrait);
+        }
+
+        characterIdleFrames[characterIdx] = frames;
+        return frames;
+    }
+
+    private static Sprite[] LoadIdleFramesFromResources(string folder, string prefix)
+    {
+        return CollectIdleFrames(Resources.LoadAll<Sprite>(folder), prefix);
+    }
+
+    private static Sprite[] CollectIdleFrames(Sprite[] sprites, string prefix)
+    {
+        if (sprites == null || sprites.Length == 0) return null;
+
+        var ordered = new Sprite[MenuIdleFrameCount];
+        int found = 0;
+
+        for (int i = 0; i < MenuIdleFrameCount; i++)
+        {
+            string wanted = prefix + i;
+            for (int s = 0; s < sprites.Length; s++)
+            {
+                Sprite sprite = sprites[s];
+                if (sprite != null && sprite.name == wanted)
+                {
+                    ordered[i] = sprite;
+                    found++;
+                    break;
+                }
+            }
+        }
+
+        return found > 0 ? CompactFrames(ordered) : null;
+    }
+
+    private static Sprite[] CompactFrames(Sprite[] frames)
+    {
+        if (frames == null || frames.Length == 0) return null;
+
+        int count = 0;
+        for (int i = 0; i < frames.Length; i++)
+            if (frames[i] != null) count++;
+
+        if (count == 0) return null;
+        if (count == frames.Length) return frames;
+
+        var compact = new Sprite[count];
+        int cursor = 0;
+        for (int i = 0; i < frames.Length; i++)
+            if (frames[i] != null) compact[cursor++] = frames[i];
+
+        return compact;
+    }
+
+    private static Sprite[] SinglePortrait(Sprite sprite)
+    {
+        return sprite != null ? new[] { sprite } : null;
+    }
+
+    /// <summary>
+    /// Potret Rose: pakai field scene kalau sudah diisi Setup Main Menu;
+    /// kalau belum, muat sprite idle dari Resources/Rose (lalu
+    /// Resources/Menu/rose_title sebagai cadangan).
+    /// </summary>
+    private Sprite ResolveRosePortrait()
+    {
+        if (rosePortrait != null) return rosePortrait;
+        if (roseFallbackTried) return roseFallback;
+
+        roseFallbackTried = true;
+
+        Sprite[] sprites = Resources.LoadAll<Sprite>("Rose");
+        for (int i = 0; i < sprites.Length; i++)
+        {
+            Sprite sprite = sprites[i];
+            if (sprite != null && sprite.name == "rose_idle_down_0")
+            {
+                roseFallback = sprite;
+                break;
+            }
+        }
+
+        if (roseFallback == null)
+            roseFallback = Resources.Load<Sprite>("Menu/rose_title");
+
+        return roseFallback;
     }
 
     /// <summary>
@@ -1919,6 +2709,35 @@ public class MainMenuUI : MonoBehaviour
     }
 
     /// <summary>
+    /// Menaruh frame animasi potret dengan skala tetap mengacu ke frame
+    /// referensi (frame 0) dan kaki selalu menempel di footY. Rect tiap frame
+    /// bisa berbeda 1-2 px karena tight slice, jadi tanpa acuan tetap karakter
+    /// terlihat bergetar ukurannya.
+    /// </summary>
+    private void PlaceSpriteAnchored(SpriteRenderer renderer, Sprite sprite, Sprite reference,
+        int order, int centerX, int footY, int pixelHeight)
+    {
+        if (renderer == null || sprite == null || reference == null) return;
+
+        float referenceHeight = reference.bounds.size.y;
+        if (referenceHeight <= 0.0001f)
+        {
+            renderer.enabled = false;
+            return;
+        }
+
+        float scale = (pixelHeight / pixelsPerUnit) / referenceHeight;
+        Vector3 center = SurfaceToLocal(centerX, footY)
+            + Vector3.up * (sprite.bounds.size.y * scale * 0.5f);
+
+        renderer.sprite = sprite;
+        renderer.sortingOrder = order;
+        renderer.transform.localScale = new Vector3(scale, scale, 1f);
+        renderer.transform.localPosition = center - sprite.bounds.center * scale;
+        renderer.enabled = true;
+    }
+
+    /// <summary>
     /// Menaruh sprite (mis. senjata) tepat di tengah posisi piksel surface,
     /// diskalakan seragam supaya muat di dalam kotak maxPixelWidth x
     /// maxPixelHeight. Pivot gagang dikoreksi lewat bounds.center.
@@ -1954,7 +2773,7 @@ public class MainMenuUI : MonoBehaviour
     }
 
     /// <summary>
-    /// Sprite senjata asli (side) untuk indeks 0 pistol, 1 shotgun, 2 rifle.
+    /// Sprite senjata asli (side) untuk indeks 0 pistol, 1 shotgun, 2 rifle, 3 sniper.
     /// Dimuat dari Resources/Weapon, sumber yang sama dengan
     /// WeaponController.ApplyLoadout saat run.
     /// </summary>
@@ -1975,7 +2794,7 @@ public class MainMenuUI : MonoBehaviour
 
         weaponSprites = new Sprite[WeaponNames.Length];
 
-        string[] sideNames = { "pistol_side", "shotgun_side", "rifle_side" };
+        string[] sideNames = { "pistol_side", "shotgun_side", "rifle_side", "sniper_side" };
 
         Sprite[] sprites = Resources.LoadAll<Sprite>("Weapon");
         for (int i = 0; i < sprites.Length; i++)
@@ -2018,6 +2837,19 @@ public class MainMenuUI : MonoBehaviour
             CircleRingRadius * 2 + 1);
     }
 
+    /// <summary>
+    /// Rect kartu gambar arena ke-i. Lebar berasal dari jumlah arena, jadi
+    /// kartu otomatis menyempit kalau kelak ada Arena 3 dst.
+    /// </summary>
+    private static RectInt ArenaCardRect(int index)
+    {
+        int count = Mathf.Max(1, ArenaCatalog.Count);
+        int totalWidth = PanelWidth - NavButtonMargin * 2;
+        int width = (totalWidth - (count - 1) * ArenaCardGap) / count;
+        int x = NavButtonMargin + index * (width + ArenaCardGap);
+        return new RectInt(x, ArenaCardBottomY, width, ArenaCardHeight);
+    }
+
     private static RectInt BackNavRect()
     {
         return new RectInt(NavButtonMargin, NavButtonY, NavButtonWidth, NavButtonHeight);
@@ -2048,6 +2880,8 @@ public class MainMenuUI : MonoBehaviour
 
         howToPage = next;
         screenShownAt = clock;
+
+        GameAudio.Play("ui_page");
     }
 
     private static int Wrap(int value, int count)

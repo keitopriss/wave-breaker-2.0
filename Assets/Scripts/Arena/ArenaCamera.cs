@@ -31,6 +31,23 @@ public class ArenaCamera : MonoBehaviour
     private Vector3 smoothVelocity;
     private bool initialized;
 
+    /// <summary>
+    /// Sesuaikan kamera dengan arena yang dipilih (ukuran, tengah, zoom).
+    /// Clamp tetap aktif supaya kamera tidak pernah memperlihatkan luar dinding.
+    /// </summary>
+    public void ConfigureArena(Vector2 size, Vector2 center, float zoom, Transform target)
+    {
+        arenaSize = size;
+        arenaCenter = center;
+        followZoom = Mathf.Max(0.1f, zoom);
+        mode = Mode.FollowPlayer;
+        if (target != null) followTarget = target;
+        clampToArena = true;
+        initialized = false;
+        cam = GetComponent<Camera>();
+        Apply(true);
+    }
+
     private void OnEnable()
     {
         cam = GetComponent<Camera>();
@@ -68,7 +85,13 @@ public class ArenaCamera : MonoBehaviour
             return;
         }
 
-        cam.orthographicSize = Mathf.Max(0.1f, followZoom);
+        // Jangan sampai layar lebih lebar/tinggi dari arena (mis. aspect ratio
+        // sangat lebar), supaya clamp kamera selalu bisa menahan dinding luar.
+        float aspect = Mathf.Max(0.01f, cam.aspect);
+        float safeZoom = Mathf.Min(
+            followZoom,
+            Mathf.Min(arenaSize.y * 0.5f, arenaSize.x * 0.5f / aspect));
+        cam.orthographicSize = Mathf.Max(0.1f, safeZoom);
 
         Vector2 desired = followTarget.position;
 

@@ -12,7 +12,7 @@ public class RunProgress : MonoBehaviour
 
     [Header("Durasi Fase (detik)")]
     [SerializeField]
-    private float[] phaseDurations = { 60f, 120f, 120f, 120f, 120f, 120f, 120f, 120f, 120f, 120f };
+    private float[] phaseDurations = { 90f, 100f, 110f, 120f, 130f, 140f, 150f, 160f, 170f, 170f };
 
     private int totalKills;
     private int phase = 1;
@@ -53,8 +53,9 @@ public class RunProgress : MonoBehaviour
         phase = 1;
 
         // Nilai default kalau komponen dibuat saat runtime tanpa data serialized.
+        // Harus sama dengan field di atas: naik +10 detik per fase, cap di fase 9-10.
         if (phaseDurations == null || phaseDurations.Length == 0)
-            phaseDurations = new[] { 60f, 120f, 120f, 120f, 120f, 120f, 120f, 120f, 120f, 120f };
+            phaseDurations = new[] { 90f, 100f, 110f, 120f, 130f, 140f, 150f, 160f, 170f, 170f };
 
         remainingTime = PhaseDuration;
     }
@@ -90,6 +91,8 @@ public class RunProgress : MonoBehaviour
         phase++;
         remainingTime = DurationFor(phase);
         PhaseChanged?.Invoke(phase);
+
+        GameAudio.Play("phase_advance");
     }
 
     /// <summary>Hentikan/lanjutkan hitungan waktu fase (dipakai saat boss hidup).</summary>

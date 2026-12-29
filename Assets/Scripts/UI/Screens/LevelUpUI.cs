@@ -245,6 +245,8 @@ public class LevelUpUI : MonoBehaviour
             int previous = hoveredIndex;
             hoveredIndex = found;
 
+            if (found >= 0 && found != previous) GameAudio.Play("ui_tick");
+
             if (previous >= 0 && previous < cards.Length && cards[previous].Option != null)
                 DrawCard(cards[previous], false);
 

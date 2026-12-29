@@ -23,7 +23,11 @@ public static class MainMenuSceneSetup
     private const string ValentineSpriteName = "valentine_idle_down_0";
     private const string ScarlettSpritePath = "Assets/Resources/Scarlett/scarlett_idle_down.png";
     private const string ScarlettSpriteName = "scarlett_idle_down_0";
-    private const string PortraitSessionKey = "WaveBreaker.MainMenu.PortraitChecked";
+    private const string RoseSpritePath = "Assets/Resources/Rose/rose_idle_down.png";
+    private const string RoseSpriteName = "rose_idle_down_0";
+    // Versi dinaikkan supaya scene menu lama otomatis diisi field rosePortrait
+    // dan array jakeIdleFrames (animasi idle potret 8 frame).
+    private const string PortraitSessionKey = "WaveBreaker.MainMenu.PortraitChecked.v3";
 
     /// <summary>
     /// Dipanggil setiap kali domain reload selesai. Scene menu hanya dibuat kalau
@@ -203,7 +207,7 @@ public static class MainMenuSceneSetup
         if (openedHere) EditorSceneManager.CloseScene(menuScene, true);
     }
 
-    /// <summary>Assign sprite idle Jake, Valentine & Scarlett ke field potret menu.</summary>
+    /// <summary>Assign sprite idle Jake, Valentine, Rose & Scarlett ke field potret menu.</summary>
     private static bool AssignPortrait(MainMenuUI ui)
     {
         if (ui == null) return false;
@@ -212,7 +216,9 @@ public static class MainMenuSceneSetup
         var serialized = new SerializedObject(ui);
 
         AssignSpriteField(serialized, "jakePortrait", LoadJakeSprite());
+        AssignSpriteArrayField(serialized, "jakeIdleFrames", LoadJakeIdleFrames());
         AssignSpriteField(serialized, "valentinePortrait", LoadValentineSprite());
+        AssignSpriteField(serialized, "rosePortrait", LoadSpriteAtPath(RoseSpritePath, RoseSpriteName));
         AssignSpriteField(serialized, "scarlettPortrait", LoadSpriteAtPath(ScarlettSpritePath, ScarlettSpriteName));
 
         // AssignSpriteField melaporkan perubahan lewat properti; cek dirty.
@@ -231,6 +237,61 @@ public static class MainMenuSceneSetup
         if (property.objectReferenceValue == sprite) return;
 
         property.objectReferenceValue = sprite;
+    }
+
+    private static void AssignSpriteArrayField(SerializedObject serialized, string field, Sprite[] sprites)
+    {
+        if (sprites == null || sprites.Length == 0) return;
+
+        SerializedProperty property = serialized.FindProperty(field);
+        if (property == null || !property.isArray) return;
+
+        bool same = property.arraySize == sprites.Length;
+        if (same)
+        {
+            for (int i = 0; i < sprites.Length; i++)
+            {
+                if (property.GetArrayElementAtIndex(i).objectReferenceValue != sprites[i])
+                {
+                    same = false;
+                    break;
+                }
+            }
+        }
+        if (same) return;
+
+        property.arraySize = sprites.Length;
+        for (int i = 0; i < sprites.Length; i++)
+            property.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
+    }
+
+    /// <summary>Ambil 8 frame idle Jake (idle_down_0..7) berurutan dari sheet-nya.</summary>
+    private static Sprite[] LoadJakeIdleFrames()
+    {
+        const string prefix = "idle_down_";
+        var frames = new Sprite[8];
+
+        Object[] assets = AssetDatabase.LoadAllAssetRepresentationsAtPath(JakeSpritePath);
+        foreach (var asset in assets)
+        {
+            if (asset is not Sprite sprite) continue;
+            if (!sprite.name.StartsWith(prefix)) continue;
+
+            string suffix = sprite.name.Substring(prefix.Length);
+            if (int.TryParse(suffix, out int index) && index >= 0 && index < frames.Length)
+                frames[index] = sprite;
+        }
+
+        for (int i = 0; i < frames.Length; i++)
+        {
+            if (frames[i] != null) continue;
+
+            Debug.LogWarning("[MainMenuSceneSetup] Frame idle Jake " + i +
+                " tidak ditemukan di " + JakeSpritePath);
+            return null;
+        }
+
+        return frames;
     }
 
     /// <summary>Muat sprite (Single) di path tertentu, fallback sprite pertama.</summary>
@@ -327,9 +388,13 @@ public static class MainMenuSceneSetup
     {
         "wavebreaker.unlock.char1",
         "wavebreaker.unlock.char2",
+        "wavebreaker.unlock.char3",
         "wavebreaker.unlock.weapon1",
-        "wavebreaker.unlock.weapon2"
+        "wavebreaker.unlock.weapon2",
+        "wavebreaker.unlock.weapon3"
     };
+
+    private const string RoseMigrationKey = "wavebreaker.unlock.migratedRose";
 
     [MenuItem("Tools/Wave Breaker/Toko/Tambah 2000 Koin")]
     private static void AddCoins()
@@ -344,8 +409,9 @@ public static class MainMenuSceneSetup
     private static void UnlockEverything()
     {
         foreach (string key in UnlockKeys) PlayerPrefs.SetInt(key, 1);
+        PlayerPrefs.SetInt(RoseMigrationKey, 1);
         PlayerPrefs.Save();
-        Debug.Log("[Toko] Valentine, Scarlett, Shotgun, dan Rifle sudah terbuka.");
+        Debug.Log("[Toko] Valentine, Rose, Scarlett, Shotgun, Rifle, dan Sniper sudah terbuka.");
     }
 
     [MenuItem("Tools/Wave Breaker/Toko/Reset Koin & Unlock")]
@@ -353,6 +419,7 @@ public static class MainMenuSceneSetup
     {
         PlayerPrefs.SetInt(CoinKey, 0);
         foreach (string key in UnlockKeys) PlayerPrefs.DeleteKey(key);
+        PlayerPrefs.DeleteKey(RoseMigrationKey);
         PlayerPrefs.Save();
         Debug.Log("[Toko] Koin dan unlock direset.");
     }

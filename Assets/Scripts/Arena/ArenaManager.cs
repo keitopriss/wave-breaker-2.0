@@ -14,6 +14,14 @@ public class ArenaManager : MonoBehaviour
     public Vector2 Center => arenaCenter;
     public Transform[] SpawnPoints => spawnPoints;
 
+    /// <summary>Atur ukuran, tengah, dan spawn point (dipakai ArenaFactory).</summary>
+    public void Configure(Vector2 size, Vector2 center, Transform[] points)
+    {
+        arenaSize = size;
+        arenaCenter = center;
+        spawnPoints = points ?? new Transform[0];
+    }
+
     public Vector2 InnerMin => arenaCenter - (arenaSize * 0.5f) + Vector2.one;
     public Vector2 InnerMax => arenaCenter + (arenaSize * 0.5f) - Vector2.one;
 

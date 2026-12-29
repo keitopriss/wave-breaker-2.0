@@ -25,6 +25,8 @@ public class SlamBurst : MonoBehaviour
     /// <summary>Membuat efek hentakan di titik tertentu.</summary>
     public static void Spawn(Vector3 center, float slamRadius)
     {
+        GameAudio.Play("slam");
+
         var go = new GameObject("SlamBurst");
         go.transform.position = new Vector3(center.x, center.y, center.z);
 

@@ -151,6 +151,7 @@ public class BuffMenuUI : MonoBehaviour
         if (IsOpen) return;
 
         IsOpen = true;
+        GameAudio.Play("ui_pause_open");
         Time.timeScale = 0f;
 
         Draw();
@@ -167,6 +168,7 @@ public class BuffMenuUI : MonoBehaviour
 
         if (content != null) content.SetActive(false);
         if (restoreTimeScale) Time.timeScale = 1f;
+        if (restoreTimeScale) GameAudio.Play("ui_pause_close");
     }
 
     /// <summary>Tutup menu tanpa mengubah timeScale (dipakai saat level up muncul).</summary>

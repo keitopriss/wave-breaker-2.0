@@ -19,6 +19,8 @@ public class EnemyProjectile : MonoBehaviour
 
     public static EnemyProjectile Spawn(Vector2 origin, Vector2 direction, float speed, int damage, bool hex = false)
     {
+        GameAudio.Play("enemy_cast");
+
         var go = new GameObject("EnemyProjectile");
         go.transform.position = origin;
 

@@ -22,6 +22,16 @@ public static class ArenaProps
         gathered = false;
     }
 
+    /// <summary>
+    /// Buang cache collider props. Dipanggil bootstrap setelah arena baru
+    /// di-instansiasi supaya musuh memakai collider arena yang aktif.
+    /// </summary>
+    public static void Invalidate()
+    {
+        cached.Clear();
+        gathered = false;
+    }
+
     /// <summary>True kalau collider ini milik batu/pilar arena.</summary>
     public static bool IsProp(Collider2D collider)
     {

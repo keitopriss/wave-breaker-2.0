@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -87,12 +88,12 @@ public class WeaponController : MonoBehaviour
     private Sprite pistolDiagDownSprite;
 
     // Sprite senjata lain dari Resources/Weapon (indeks: 0 pistol, 1 shotgun,
-    // 2 rifle), dimuat sekali lalu dipakai ulang. Side adalah sprite master
-    // untuk semua arah (diputar kontinu). Diag tetap dimuat supaya field
+    // 2 rifle, 3 sniper), dimuat sekali lalu dipakai ulang. Side adalah sprite
+    // master untuk semua arah (diputar kontinu). Diag tetap dimuat supaya field
     // serialized di scene/editor tidak kosong, tetapi tidak dipakai saat aim.
-    private static readonly Sprite[] LoadoutSide = new Sprite[3];
-    private static readonly Sprite[] LoadoutDiagUp = new Sprite[3];
-    private static readonly Sprite[] LoadoutDiagDown = new Sprite[3];
+    private static readonly Sprite[] LoadoutSide = new Sprite[4];
+    private static readonly Sprite[] LoadoutDiagUp = new Sprite[4];
+    private static readonly Sprite[] LoadoutDiagDown = new Sprite[4];
     private static bool loadoutSpritesTried;
 
     /// <summary>Amunisi di magazine saat ini (0 - MagazineSize).</summary>
@@ -365,12 +366,17 @@ public class WeaponController : MonoBehaviour
                 if (TryPointBlankHit(grip, direction)) continue;
 
                 Bullet bullet = Instantiate(bulletPrefab, muzzle, Quaternion.identity);
-                bullet.Initialize(direction, bulletSpeed, bulletDamage);
+                bullet.Initialize(direction, bulletSpeed, bulletDamage, currentWeaponIndex == 3);
             }
         }
 
         recoilTimer = recoilTime;
         flashTimer = flashTime;
+
+        // SFX tembakan per jenis senjata (proxy Kenney, lihat GameAudio).
+        GameAudio.Play(currentWeaponIndex == 1 ? "shoot_shotgun"
+            : currentWeaponIndex == 2 ? "shoot_rifle"
+            : currentWeaponIndex == 3 ? "shoot_sniper" : "shoot_pistol");
 
         if (flashRenderer != null)
         {
@@ -403,6 +409,11 @@ public class WeaponController : MonoBehaviour
         int samples = Mathf.CeilToInt(reach / step);
         Vector2 origin = gripPosition;
 
+        // Sniper (pierce): koridor yang sama mengenai SEMUA musuh unik sampai
+        // penghalang solid pertama, bukan hanya musuh pertama.
+        bool pierceWeapon = currentWeaponIndex == 3;
+        var pierceHits = new List<IDamageable>();
+
         for (int i = 0; i <= samples; i++)
         {
             Vector2 point = origin + direction * Mathf.Min(i * step, reach);
@@ -429,6 +440,16 @@ public class WeaponController : MonoBehaviour
                 }
             }
 
+            if (pierceWeapon)
+            {
+                if (target != null && !pierceHits.Contains(target)) pierceHits.Add(target);
+
+                if (!blocked) continue;
+
+                foreach (IDamageable hit in pierceHits) hit.TakeHit(bulletDamage);
+                return pierceHits.Count > 0;
+            }
+
             if (target != null && !blocked)
             {
                 target.TakeHit(bulletDamage);
@@ -441,6 +462,12 @@ public class WeaponController : MonoBehaviour
             if (target != null || blocked) return false;
         }
 
+        if (pierceWeapon && pierceHits.Count > 0)
+        {
+            foreach (IDamageable hit in pierceHits) hit.TakeHit(bulletDamage);
+            return true;
+        }
+
         return false;
     }
 
@@ -451,6 +478,7 @@ public class WeaponController : MonoBehaviour
         isReloading = true;
         reloadTimer = 0f;
         flashTimer = 0f;
+        GameAudio.Play("reload_start");
         if (flashRenderer != null) flashRenderer.enabled = false;
     }
 
@@ -469,6 +497,7 @@ public class WeaponController : MonoBehaviour
         isReloading = false;
         reloadTimer = 0f;
         currentAmmo = MagazineSize;
+        GameAudio.Play("reload_done");
 
         // Beri jeda kecil supaya tidak menembak di frame yang sama dengan selesainya reload.
         nextFireTime = Time.time + 0.05f;
@@ -536,7 +565,7 @@ public class WeaponController : MonoBehaviour
     /// <summary>
     /// Pasang statistik senjata sesuai pilihan di menu. Nilai di-set absolut
     /// (bukan dikali) supaya aman dipanggil ulang saat scene dimuat kembali.
-    /// 0 = Pistol, 1 = Shotgun, 2 = Rifle.
+    /// 0 = Pistol, 1 = Shotgun, 2 = Rifle, 3 = Sniper (pierce).
     /// </summary>
     public void ApplyLoadout(int weaponIndex)
     {
@@ -579,6 +608,26 @@ public class WeaponController : MonoBehaviour
                 flashTime = 0.04f;
                 reloadShakeAmplitude = 0.012f;
                 ApplyWeaponSprites(2);
+                ApplyVisual(Color.white, WeaponVisualScale);
+                break;
+
+            case 3: // SNIPER: lambat, damage 5, peluru menembus semua musuh segaris.
+                currentWeaponIndex = 3;
+                fireCooldown = 1.1f;
+                bulletSpeed = 22f;
+                bulletDamage = 5;
+                pelletsPerShot = 1;
+                spreadAngle = 0f;
+                magazineSize = 4;
+                reloadTime = 2.2f;
+                // Ujung laras sniper = 33 px dari gagang (PPU 16), 1 px di atasnya.
+                muzzleDistance = 2.0625f * WeaponVisualScale;
+                muzzleSideOffset = 0.0625f * WeaponVisualScale;
+                recoilDistance = 0.22f;
+                recoilTime = 0.18f;
+                flashTime = 0.12f;
+                reloadShakeAmplitude = 0.04f;
+                ApplyWeaponSprites(3);
                 ApplyVisual(Color.white, WeaponVisualScale);
                 break;
 
@@ -631,7 +680,7 @@ public class WeaponController : MonoBehaviour
     {
         LoadLoadoutSprites();
 
-        int index = Mathf.Clamp(weaponIndex, 0, 2);
+        int index = Mathf.Clamp(weaponIndex, 0, 3);
         Sprite side = LoadoutSide[index];
         Sprite diagUp = LoadoutDiagUp[index];
         Sprite diagDown = LoadoutDiagDown[index];
@@ -641,6 +690,14 @@ public class WeaponController : MonoBehaviour
             side ??= pistolSideSprite;
             diagUp ??= pistolDiagUpSprite;
             diagDown ??= pistolDiagDownSprite;
+        }
+
+        // Sniper tanpa sprite sendiri (setup belum dijalankan): pakai rifle.
+        if (index == 3 && (side == null || diagUp == null || diagDown == null))
+        {
+            side ??= LoadoutSide[2];
+            diagUp ??= LoadoutDiagUp[2];
+            diagDown ??= LoadoutDiagDown[2];
         }
 
         if (side != null) spriteSide = side;
@@ -670,6 +727,9 @@ public class WeaponController : MonoBehaviour
             else if (name.Contains("rifle_side")) { LoadoutSide[2] ??= sprite; }
             else if (name.Contains("rifle_diag_up")) { LoadoutDiagUp[2] ??= sprite; }
             else if (name.Contains("rifle_diag_down")) { LoadoutDiagDown[2] ??= sprite; }
+            else if (name.Contains("sniper_side")) { LoadoutSide[3] ??= sprite; }
+            else if (name.Contains("sniper_diag_up")) { LoadoutDiagUp[3] ??= sprite; }
+            else if (name.Contains("sniper_diag_down")) { LoadoutDiagDown[3] ??= sprite; }
         }
 
         if (LoadoutSide[1] == null || LoadoutDiagUp[1] == null || LoadoutDiagDown[1] == null)
@@ -682,6 +742,12 @@ public class WeaponController : MonoBehaviour
         {
             Debug.LogWarning("[WeaponController] Sprite rifle tidak lengkap di Resources/Weapon. " +
                 "Pastikan rifle_side/diag_up/diag_down ter-import sebagai Sprite.");
+        }
+
+        if (LoadoutSide[3] == null || LoadoutDiagUp[3] == null || LoadoutDiagDown[3] == null)
+        {
+            Debug.LogWarning("[WeaponController] Sprite sniper tidak lengkap di Resources/Weapon " +
+                "(fallback ke sprite rifle). Jalankan Tools > Wave Breaker > Setup Sniper Sprite.");
         }
     }
 

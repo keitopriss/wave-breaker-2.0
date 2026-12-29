@@ -73,13 +73,17 @@ public class PlayerLevel : MonoBehaviour
 
         xp += amount;
 
+        bool leveledUp = false;
         while (xp >= xpToNext)
         {
             xp -= xpToNext;
             level++;
             xpToNext += xpGrowthPerLevel;
             pendingLevelUps++;
+            leveledUp = true;
         }
+
+        if (leveledUp) GameAudio.Play("level_up");
 
         if (pendingLevelUps > 0) TryOpenLevelUp();
     }
@@ -127,6 +131,8 @@ public class PlayerLevel : MonoBehaviour
 
     private void OnUpgradeChosen(UpgradeOption option)
     {
+        GameAudio.Play("upgrade_pick");
+
         RecordUpgrade(option);
         UpgradeLibrary.Apply(option, this);
         pendingLevelUps = Mathf.Max(0, pendingLevelUps - 1);

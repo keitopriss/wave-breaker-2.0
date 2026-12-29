@@ -831,6 +831,8 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
             return;
         }
 
+        GameAudio.Play("enemy_hit");
+
         flashTimer = Mathf.Max(0.01f, flashTime);
         stunTimer = Mathf.Max(stunTimer, hitStunTime);
     }
@@ -864,6 +866,8 @@ public class Lemgo : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
 
         state = State.Dead;
         health = 0;
+
+        GameAudio.Play("enemy_die_heavy", 0.85f);
 
         if (bodyCollider != null) bodyCollider.enabled = false;
         if (body != null)

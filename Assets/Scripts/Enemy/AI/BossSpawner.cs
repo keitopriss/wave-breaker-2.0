@@ -11,6 +11,9 @@ public class BossSpawner : MonoBehaviour
     /// <summary>Boss yang sedang hidup (null kalau tidak ada).</summary>
     public static Spider ActiveBoss => Instance != null ? Instance.active : null;
 
+    /// <summary>Dipanggil sekali saat mini boss/boss berhasil muncul.</summary>
+    public event System.Action<Spider> BossSpawned;
+
     [Header("Fase Boss")]
     [SerializeField, Min(1)] private int miniBossPhase = 5;
     [SerializeField, Min(1)] private int bossPhase = 10;
@@ -68,6 +71,10 @@ public class BossSpawner : MonoBehaviour
         active.BossDied += OnBossDied;
 
         if (progress != null) progress.SetPhaseTimerPaused(true);
+
+        BossSpawned?.Invoke(active);
+
+        GameAudio.Play("boss_warning");
     }
 
     private void OnBossDied(Spider boss)
@@ -111,7 +118,31 @@ public class BossSpawner : MonoBehaviour
         }
 
         Vector2 fallback = playerPosition + Vector2.up * spawnDistance;
-        return arena != null ? arena.Clamp(fallback) : fallback;
+        if (arena != null) fallback = arena.Clamp(fallback);
+        if (IsFree(fallback, 0.7f)) return fallback;
+
+        // Fallback terakhir: cari titik bebas di dalam arena supaya boss
+        // tidak muncul di dalam pilar/batu atau di luar dinding.
+        if (arena != null)
+        {
+            Vector2 areaMin = arena.InnerMin + new Vector2(1.2f, 1.2f);
+            Vector2 areaMax = arena.InnerMax - new Vector2(1.2f, 1.2f);
+            if (areaMax.x > areaMin.x && areaMax.y > areaMin.y)
+            {
+                for (int i = 0; i < 48; i++)
+                {
+                    Vector2 candidate = new Vector2(
+                        Random.Range(areaMin.x, areaMax.x),
+                        Random.Range(areaMin.y, areaMax.y));
+
+                    if (Vector2.Distance(candidate, playerPosition) < 4f) continue;
+                    if (!IsFree(candidate, 0.8f)) continue;
+                    return candidate;
+                }
+            }
+        }
+
+        return fallback;
     }
 
     /// <summary>Pastikan titik spawn tidak berada di dalam batu/pilar.</summary>

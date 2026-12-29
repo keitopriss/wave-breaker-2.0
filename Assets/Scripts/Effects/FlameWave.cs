@@ -66,7 +66,7 @@ public class FlameWave : MonoBehaviour
             "..........###.......#ryWWyr#",
             "....................#rywWwo#",
             "....................#rowWwo#",
-            ".........##.........#owWwor",
+            ".........##.........#owWwor.",
             "........#oo#.........#owWwor",
             "........#oo#........#rowWwo#",
             ".........##.........#rywWwo#",
@@ -108,6 +108,8 @@ public class FlameWave : MonoBehaviour
     /// <summary>Lontarkan gelombang api dari posisi moncong ke arah bidik.</summary>
     public static FlameWave Spawn(Vector2 origin, Vector2 aim)
     {
+        GameAudio.Play("flame_wave");
+
         Vector2 dir = aim.sqrMagnitude > 0.0001f ? aim.normalized : Vector2.right;
 
         var go = new GameObject("FlameWave");
@@ -208,7 +210,10 @@ public class FlameWave : MonoBehaviour
             string line = mask[row];
             int y = FrameHeight - 1 - row;
 
-            for (int x = 0; x < FrameWidth; x++)
+            // Pengaman: baris mask yang lebih pendek tidak boleh membuat
+            // IndexOutOfRangeException; sisa piksel dianggap transparan.
+            int lineWidth = Mathf.Min(FrameWidth, line.Length);
+            for (int x = 0; x < lineWidth; x++)
             {
                 Color32 color;
                 if (!TryWaveColor(line[x], out color)) continue;

@@ -120,6 +120,8 @@ public class CoinPickup : MonoBehaviour
         var wallet = CoinWallet.Instance;
         if (wallet != null) wallet.Add(value);
 
+        GameAudio.Play("coin_pickup");
+
         Destroy(gameObject);
     }
 

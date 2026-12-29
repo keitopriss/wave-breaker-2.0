@@ -15,8 +15,14 @@ public static class WaveBreakerBootstrap
     /// <summary>Indeks karakter Valentine di menu (0 = Jake, 1 = Valentine).</summary>
     public const int ValentineIndex = 1;
 
-    /// <summary>Indeks karakter Scarlett di menu (2 = Scarlett).</summary>
-    public const int ScarlettIndex = 2;
+    /// <summary>Indeks karakter Rose di menu (2 = Rose, setelah Valentine).</summary>
+    public const int RoseIndex = 2;
+
+    /// <summary>Indeks karakter Scarlett di menu (3 = Scarlett).</summary>
+    public const int ScarlettIndex = 3;
+
+    /// <summary>Skill Rose: kecepatan gerak +25% (menumpuk dengan upgrade MOVE SPEED).</summary>
+    public const float RoseSpeedMultiplier = 1.25f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void RegisterSceneHook()
@@ -43,6 +49,10 @@ public static class WaveBreakerBootstrap
 
         var player = movement.gameObject;
 
+        // Arena chapter: pilih definisi, pasang prefab (atau bangun fallback),
+        // lalu pindahkan player ke tengah arena tersebut.
+        ArenaDefinition arenaDef = SetupArena(player);
+
         if (player.GetComponent<PlayerHealth>() == null)
             player.AddComponent<PlayerHealth>();
 
@@ -60,6 +70,24 @@ public static class WaveBreakerBootstrap
 
             if (player.GetComponent<ValentineSkin>() == null)
                 player.AddComponent<ValentineSkin>();
+        }
+        else if (LoadoutSelection.CharacterIndex == RoseIndex)
+        {
+            // Rose: skill berjalan cepat (+25%) + model & animasi khusus.
+            // Menumpuk dengan upgrade MOVE SPEED karena keduanya mengalikan moveSpeed.
+            movement.MultiplyMoveSpeed(RoseSpeedMultiplier);
+
+            // Clip + AnimatorOverrideController khusus Rose (dibuat oleh
+            // RoseAnimSetup di Editor). Kalau asetnya belum ada, PlayerSkin
+            // tetap memetakan sprite Jake ke sprite Rose sebagai cadangan.
+            var roseController = Resources.Load<RuntimeAnimatorController>("Rose/RosePlayer");
+            var roseAnimator = player.GetComponent<Animator>();
+            if (roseAnimator != null && roseController != null)
+                roseAnimator.runtimeAnimatorController = roseController;
+
+            var roseSkin = player.GetComponent<PlayerSkin>();
+            if (roseSkin == null) roseSkin = player.AddComponent<PlayerSkin>();
+            roseSkin.Configure("Rose", "rose_");
         }
         else if (LoadoutSelection.CharacterIndex == ScarlettIndex)
         {
@@ -82,6 +110,8 @@ public static class WaveBreakerBootstrap
 
         var cam = Camera.main;
         if (cam == null) return;
+
+        if (arenaDef != null) ApplyArenaCamera(cam, arenaDef, player.transform);
 
         if (cam.GetComponent<CameraShake>() == null)
             cam.gameObject.AddComponent<CameraShake>();
@@ -135,6 +165,13 @@ public static class WaveBreakerBootstrap
             bossHudGo.AddComponent<BossHud>();
         }
 
+        if (cam.GetComponentInChildren<BossWarningUI>(true) == null)
+        {
+            var warningGo = new GameObject("BossWarningUI");
+            warningGo.transform.SetParent(cam.transform, false);
+            warningGo.AddComponent<BossWarningUI>();
+        }
+
         if (Object.FindAnyObjectByType<RunProgress>() == null)
         {
             var runGo = new GameObject("RunProgress");
@@ -158,5 +195,73 @@ public static class WaveBreakerBootstrap
             var bossSpawnGo = new GameObject("BossSpawner");
             bossSpawnGo.AddComponent<BossSpawner>();
         }
+    }
+
+    private static ArenaDefinition SetupArena(GameObject player)
+    {
+        ArenaDefinition def = ArenaCatalog.GetUnlockedOrDefault(LoadoutSelection.ArenaIndex);
+        if (def == null) return null;
+
+        ArenaCatalog.Active = def;
+
+        // Scene gameplay lama masih menyimpan arena bawaan ("Arena").
+        // Nonaktifkan dulu supaya FindAnyObjectByType tidak memilih arena lama,
+        // lalu hancurkan di akhir frame.
+        var legacy = GameObject.Find("Arena");
+        if (legacy != null)
+        {
+            legacy.SetActive(false);
+            Object.Destroy(legacy);
+        }
+
+        GameObject arenaRoot = null;
+        if (!string.IsNullOrEmpty(def.PrefabResource))
+        {
+            var prefab = Resources.Load<GameObject>(def.PrefabResource);
+            if (prefab != null) arenaRoot = Object.Instantiate(prefab);
+        }
+
+        // Fallback kalau prefab belum dibuat oleh Tools > Wave Breaker > Setup Arena.
+        if (arenaRoot == null) arenaRoot = ArenaFactory.BuildRuntime(def);
+        if (arenaRoot == null) return def;
+
+        arenaRoot.name = "Arena";
+        arenaRoot.transform.position = Vector3.zero;
+
+        var manager = arenaRoot.GetComponentInChildren<ArenaManager>();
+        if (manager == null)
+            manager = arenaRoot.AddComponent<ArenaManager>();
+
+        // Prefab seharusnya sudah membawa spawn point; kalau kosong/beda,
+        // pindahkan ulang player tetap aman di tengah arena.
+        if (manager.SpawnPoints == null || manager.SpawnPoints.Length == 0)
+        {
+            var spawnGroup = arenaRoot.transform.Find("SpawnPoints");
+            if (spawnGroup != null)
+            {
+                var points = new Transform[spawnGroup.childCount];
+                for (int i = 0; i < points.Length; i++) points[i] = spawnGroup.GetChild(i);
+                manager.Configure(def.Size, def.Center, points);
+            }
+        }
+
+        ArenaProps.Invalidate();
+
+        player.transform.position = new Vector3(def.Center.x, def.Center.y, player.transform.position.z);
+
+        return def;
+    }
+
+    private static void ApplyArenaCamera(Camera cam, ArenaDefinition def, Transform player)
+    {
+        cam.orthographic = true;
+        cam.backgroundColor = def.BackgroundColor;
+
+        var follow = cam.GetComponent<CameraFollow>();
+        if (follow != null) follow.enabled = false;
+
+        var arenaCamera = cam.GetComponent<ArenaCamera>();
+        if (arenaCamera == null) arenaCamera = cam.gameObject.AddComponent<ArenaCamera>();
+        arenaCamera.ConfigureArena(def.Size, def.Center, def.CameraZoom, player);
     }
 }

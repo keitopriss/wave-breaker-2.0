@@ -54,7 +54,10 @@ public class GameOverUI : MonoBehaviour
     private const int RowTextScale = 2;
     private const int ChevronX = 17;
 
-    private static readonly string[] Labels = { "COBA LAGI", "MENU UTAMA" };
+    private const int ButtonTopYThree = 72;
+    private const int ButtonPitchThree = 19;
+
+    private static readonly string[] DefaultLabels = { "COBA LAGI", "MENU UTAMA" };
 
     private static readonly Color32 DividerColor = new Color32(90, 72, 50, 190);
     private static readonly Color32 InnerFrameColor = new Color32(70, 56, 40, 130);
@@ -82,10 +85,17 @@ public class GameOverUI : MonoBehaviour
     private RunRecord.Result submitResult;
     private float recordAnimTimer;
 
+    private string[] labels = DefaultLabels;
+    private int currentArenaIndex;
+    private int nextArenaIndex = -1;
+    private bool arenaUnlockedThisVictory;
+    private string unlockedArenaName = "";
+
     private void Awake()
     {
         Instance = this;
         IsOpen = false;
+        labels = DefaultLabels;
 
         cam = GetComponentInParent<Camera>();
         if (cam == null) cam = Camera.main;
@@ -197,6 +207,11 @@ public class GameOverUI : MonoBehaviour
         if (LevelUpUI.Instance != null) LevelUpUI.Instance.ForceClose();
 
         this.victory = victory;
+        labels = DefaultLabels;
+        nextArenaIndex = -1;
+        arenaUnlockedThisVictory = false;
+        unlockedArenaName = "";
+        currentArenaIndex = ArenaCatalog.Get(LoadoutSelection.ArenaIndex).Index;
 
         // Catat rekor run ini sekali saja (rekor utama: fase tertinggi).
         if (!submitted)
@@ -208,6 +223,10 @@ public class GameOverUI : MonoBehaviour
                 CurrentLevel(),
                 CurrentEarnedCoins(),
                 victory);
+
+            // Kemenangan membuka arena berikutnya secara permanen.
+            if (victory)
+                PrepareArenaVictory();
         }
 
         if (overlay != null)
@@ -216,6 +235,7 @@ public class GameOverUI : MonoBehaviour
                 : new Color(0.1f, 0f, 0f, 0.72f);
 
         IsOpen = true;
+        GameAudio.Play(victory ? "game_win" : "game_lose");
         recordAnimTimer = 0f;
         selectedIndex = 0;
         hoveredIndex = -1;
@@ -226,6 +246,42 @@ public class GameOverUI : MonoBehaviour
         if (content != null) content.SetActive(true);
         UpdateOverlaySize();
     }
+
+    private void PrepareArenaVictory()
+    {
+        ArenaDefinition current = ArenaCatalog.Get(currentArenaIndex);
+        ArenaDefinition next;
+        if (!ArenaCatalog.TryGetNext(current, out next)) return;
+
+        nextArenaIndex = next.Index;
+        bool wasUnlocked = PlayerUnlocks.IsArenaUnlocked(next.Index);
+        PlayerUnlocks.UnlockArena(next.Index);
+
+        if (!wasUnlocked)
+        {
+            arenaUnlockedThisVictory = true;
+            unlockedArenaName = next.DisplayName;
+        }
+
+        if (PlayerUnlocks.IsArenaUnlocked(next.Index))
+        {
+            labels = new[]
+            {
+                "LANJUT " + next.DisplayName,
+                "COBA LAGI",
+                "MENU UTAMA"
+            };
+        }
+    }
+
+    private int ButtonRowY(int index)
+    {
+        return labels.Length >= 3
+            ? ButtonTopYThree - index * ButtonPitchThree
+            : ButtonTopY - index * ButtonPitch;
+    }
+
+    private bool HasThreeButtons => labels.Length >= 3;
 
     private void Update()
     {
@@ -301,14 +357,14 @@ public class GameOverUI : MonoBehaviour
 
         hoveredIndex = -1;
 
-        for (int i = 0; i < Labels.Length; i++)
+        for (int i = 0; i < labels.Length; i++)
         {
-            int rowY = ButtonTopY - i * ButtonPitch;
+            int rowY = ButtonRowY(i);
             bool inside =
                 px >= RowLeft &&
                 px <= PanelWidth - RowRightMargin &&
-                py >= rowY - 6 &&
-                py <= rowY + 16;
+                py >= rowY - (HasThreeButtons ? 5 : 6) &&
+                py <= rowY + (HasThreeButtons ? 15 : 16);
 
             if (!inside) continue;
 
@@ -320,7 +376,7 @@ public class GameOverUI : MonoBehaviour
 
     private void Select(int index)
     {
-        int count = Labels.Length;
+        int count = labels.Length;
         int wrapped = ((index % count) + count) % count;
         if (wrapped == selectedIndex) return;
 
@@ -330,6 +386,25 @@ public class GameOverUI : MonoBehaviour
 
     private void Activate(int index)
     {
+        if (victory && nextArenaIndex >= 0 && labels.Length >= 3)
+        {
+            switch (index)
+            {
+                case 0:
+                    // Lanjut ke arena berikutnya sebagai run baru (build reset).
+                    LoadoutSelection.ArenaIndex = nextArenaIndex;
+                    RestartRun();
+                    break;
+                case 1:
+                    RestartRun();
+                    break;
+                case 2:
+                    ReturnToMenu();
+                    break;
+            }
+            return;
+        }
+
         switch (index)
         {
             case 0:
@@ -400,11 +475,14 @@ public class GameOverUI : MonoBehaviour
 
         surface.Fill(12, StatsDividerY, PanelWidth - 24, 1, DividerColor);
         surface.Fill(12, ButtonsDividerY, PanelWidth - 24, 1, DividerColor);
-        surface.Fill(12, HintDividerY, PanelWidth - 24, 1, DividerColor);
+
+        int hintDividerY = HasThreeButtons ? 20 : HintDividerY;
+        int hintY = HasThreeButtons ? 6 : HintY;
+        surface.Fill(12, hintDividerY, PanelWidth - 24, 1, DividerColor);
 
         DrawButtons(surface);
 
-        PixelFont.DrawCentered(surface, "ENTER = PILIH", PanelWidth / 2, HintY, DimText, 1);
+        PixelFont.DrawCentered(surface, "ENTER = PILIH", PanelWidth / 2, hintY, DimText, 1);
 
         ApplySurface(surface);
     }
@@ -415,9 +493,22 @@ public class GameOverUI : MonoBehaviour
         string text;
         Color32 color;
 
+        if (victory && arenaUnlockedThisVictory)
+        {
+            // Pengumuman unlock lebih penting daripada angka rekor.
+            text = unlockedArenaName + " TERBUKA!";
+            bool on = Mathf.Sin(Time.realtimeSinceStartup * 5f) > -0.2f;
+            color = on ? PixelPalette.Gold : PixelPalette.RedLight;
+            PixelFont.DrawCentered(surface, text, PanelWidth / 2, RecordY, color, 1);
+            return;
+        }
+
         if (victory)
         {
-            text = "MENANG " + RunRecord.Wins + " KALI";
+            // Arena terakhir (belum ada arena berikutnya): tandai tamat.
+            text = nextArenaIndex < 0
+                ? ArenaCatalog.Get(currentArenaIndex).DisplayName + " TAMAT! MENANG " + RunRecord.Wins + " KALI"
+                : "MENANG " + RunRecord.Wins + " KALI";
             color = PixelPalette.Gold;
         }
         else
@@ -426,7 +517,7 @@ public class GameOverUI : MonoBehaviour
             color = DimText;
         }
 
-        if (submitResult.AnyRecord)
+        if (submitResult.AnyRecord && !victory)
         {
             // Badge singkat supaya baris tetap muat di panel; detail rekor
             // (fase/kill) sudah terbaca dari baris statistik di atasnya.
@@ -464,18 +555,20 @@ public class GameOverUI : MonoBehaviour
 
     private void DrawButtons(PixelSurface surface)
     {
-        for (int i = 0; i < Labels.Length; i++)
+        for (int i = 0; i < labels.Length; i++)
         {
-            int rowY = ButtonTopY - i * ButtonPitch;
+            int rowY = ButtonRowY(i);
             bool selected = i == selectedIndex;
 
             if (selected)
             {
-                surface.Fill(RowLeft, rowY - 6, PanelWidth - RowLeft - RowRightMargin, RowHeight, PixelPalette.PanelLight);
+                int boxY = rowY - (HasThreeButtons ? 4 : 6);
+                int boxHeight = HasThreeButtons ? 18 : RowHeight;
+                surface.Fill(RowLeft, boxY, PanelWidth - RowLeft - RowRightMargin, boxHeight, PixelPalette.PanelLight);
                 DrawChevron(surface, ChevronX, rowY + 3, PixelPalette.Gold);
             }
 
-            PixelFont.Draw(surface, Labels[i], RowTextX, rowY, selected ? PixelPalette.Gold : DimText, RowTextScale);
+            PixelFont.Draw(surface, labels[i], RowTextX, rowY, selected ? PixelPalette.Gold : DimText, RowTextScale);
         }
     }
 

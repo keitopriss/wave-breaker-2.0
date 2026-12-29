@@ -35,6 +35,7 @@ public class PlayerMovement : MonoBehaviour
     private bool isDashing;
     private float dashTimeLeft;
     private float dashCooldownLeft;
+    private float footstepDistanceAccumulator;
 
     // Terpental saat kena serangan musuh: input ditahan sebentar.
     private Vector2 knockbackVelocity;
@@ -91,6 +92,7 @@ public class PlayerMovement : MonoBehaviour
         UpdateFacing();
         UpdateDash();
         UpdateAnimator();
+        UpdateFootstep();
     }
 
     /// <summary>Pengali kecepatan gerak (dipakai kartu upgrade).</summary>
@@ -185,6 +187,25 @@ public class PlayerMovement : MonoBehaviour
         facing = moveInput.normalized;
 
         if (animator != null) animator.SetTrigger("Dash");
+
+        GameAudio.Play("dash");
+    }
+
+    /// <summary>Langkah kaki pelan berdasarkan jarak tempuh (bukan saat dash/terpental).</summary>
+    private void UpdateFootstep()
+    {
+        if (isDashing || knockbackTimeLeft > 0f || rb == null ||
+            moveInput.sqrMagnitude < 0.01f)
+        {
+            footstepDistanceAccumulator = 0f;
+            return;
+        }
+
+        footstepDistanceAccumulator += rb.linearVelocity.magnitude * Time.deltaTime;
+        if (footstepDistanceAccumulator < 1.4f) return;
+
+        footstepDistanceAccumulator = 0f;
+        GameAudio.Play("footstep");
     }
 
     private void UpdateAnimator()

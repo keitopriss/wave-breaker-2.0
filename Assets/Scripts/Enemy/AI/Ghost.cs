@@ -325,6 +325,8 @@ public class Ghost : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
 
         if (arena != null) chosen = arena.Clamp(chosen);
         transform.position = chosen;
+
+        GameAudio.Play("ghost_teleport");
     }
 
     private static bool IsFree(Vector2 point, float radius)
@@ -466,6 +468,8 @@ public class Ghost : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
             return;
         }
 
+        GameAudio.Play("enemy_hit");
+
         flashTimer = Mathf.Max(0.01f, flashTime);
         stunTimer = Mathf.Max(stunTimer, hitStunTime);
     }
@@ -499,6 +503,8 @@ public class Ghost : MonoBehaviour, IDamageable, IGhostTarget, IBurnable
 
         state = State.Dead;
         health = 0;
+
+        GameAudio.Play("enemy_die", 1.25f);
 
         if (bodyCollider != null) bodyCollider.enabled = false;
         if (body != null)

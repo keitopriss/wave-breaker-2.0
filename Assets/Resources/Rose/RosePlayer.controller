@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: RosePlayer
+  m_Controller: {fileID: 9100000, guid: 683942a1c908eaf46a15ca83fbe4004f, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: d693bd8ddbad5bc49bb5568449ef3371, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: b04474a78e5f445fb1a7116848495a26, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 7a991f795f7e22a49a7d2036e5c081f4, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 9826417d0a034d10a03661f3c615ddf0, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 6c6fb91cccd69014da47a2f680ea9b61, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: d253582f91c4431286aa38f28ed8b409, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 0a46ec997f367004fa4eb2811fa78b53, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: ceeb75d9f8b049e9be31cd296467cfc2, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 8429c0240827e04499557980da4d89ff, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 0266f34e04f94d068e7e7c8ed26a5052, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: c9de7918b0910674587ca8fc00399309, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 679e37ab8ada40dcb21bfc65e67c0356, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 977abe54e50aff24f9e1f81221eb4678, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: e8668a1c4dcc4cd9a234e9006d0fb988, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: f341d5f51de5b164b91d7e1c363ce490, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: be06ed76677b4732b794d114a7632af6, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 670da17cd9513584d808634cd27b5b85, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 92540a63d4ea4226b0ecb092bc694fa1, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: d625c7f27b14dff47bdb1f469ef84a5d, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: b423447948794f9a8d4e92f4c84d76a5, type: 2}

@@ -76,6 +76,7 @@ public class PlayerHealth : MonoBehaviour
         currentHealth = Mathf.Max(0f, currentHealth - amount);
 
         if (currentHealth <= 0f) Die();
+        else GameAudio.Play("player_hit");
     }
 
     /// <summary>
@@ -139,5 +140,7 @@ public class PlayerHealth : MonoBehaviour
         if (animator != null) animator.SetBool("Dead", true);
 
         Died?.Invoke();
+
+        GameAudio.Play("player_die");
     }
 }

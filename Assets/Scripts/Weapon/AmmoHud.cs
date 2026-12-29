@@ -33,7 +33,7 @@ public class AmmoHud : MonoBehaviour
     private const int WeaponIconWidth = 19;
     private const int WeaponIconHeight = 7;
 
-    private static readonly string[] WeaponNames = { "PISTOL", "SHOTGUN", "RIFLE" };
+    private static readonly string[] WeaponNames = { "PISTOL", "SHOTGUN", "RIFLE", "SNIPER" };
 
     private static readonly string[] DigitGlyphs =
     {

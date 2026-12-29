@@ -1,83 +1,89 @@
 using System;
 using System.Collections.Generic;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 
 /// <summary>
-/// Setup arena wave bergaya 20 Minutes Till Dawn / Brotato.
-/// Ukuran arena, posisi pilar/batu, dan spawn point dihitung dari ArenaWidth/ArenaHeight,
-/// jadi cukup ubah dua konstanta itu untuk memperbesar/memperkecil arena.
+/// Membuat prefab chapter arena (Arena 1 & Arena 2) dari ArenaCatalog.
+/// Prefab disimpan di Assets/Resources/Arenas/ArenaN.prefab, lengkap dengan
+/// Tilemap Floor/Walls + CompositeCollider2D, Props (Pillar_/Rock_),
+/// SpawnPoints, dan ArenaManager. Satu scene gameplay (SampleScene) memilih
+/// prefab ini saat Play lewat WaveBreakerBootstrap.
 ///
-/// Jalankan: Tools > Wave Breaker > Setup Arena
-/// Batch   : -executeMethod ArenaSetup.Run
+/// Jalankan manual : Tools > Wave Breaker > Setup Arena
+/// Validasi        : Tools > Wave Breaker > Validate Arena
+/// Auto-setup saat prefab belum ada (sekali per sesi Editor).
 /// </summary>
 public static class ArenaSetup
 {
-    private const string ArtFolder = "Assets/Art/Arena";
-    private const string TileFolder = "Assets/Tiles/Arena";
-    private const string ScenePath = "Assets/Scenes/SampleScene.unity";
-    private const float PixelsPerUnit = 16f;
+    private const string PrefabsFolder = "Assets/Resources/Arenas";
+    private const string SpritesRoot = "Assets/Resources";
+    private const float PixelsPerUnit = ArenaFactory.PixelsPerUnit;
+    private const string SessionKey = "WaveBreaker.ArenaPrefabs.Checked";
 
-    private const int ArenaWidth = 50;
-    private const int ArenaHeight = 28;
+    private static readonly string[] PropSpriteNames = { "pillar", "rock" };
 
-    private static readonly Vector2 ArenaSize = new Vector2(ArenaWidth, ArenaHeight);
-    private static readonly Vector2 ArenaCenter = Vector2.zero;
-
-    private static readonly int MinX = -ArenaWidth / 2;
-    private static readonly int MaxX = MinX + ArenaWidth - 1;
-    private static readonly int MinY = -ArenaHeight / 2;
-    private static readonly int MaxY = MinY + ArenaHeight - 1;
-
-    private static readonly string[] FloorNames = { "floor_00", "floor_01", "floor_02", "floor_03" };
-    private static readonly string[] WallNames = { "wall_00", "wall_01" };
-
-    // Posisi batu dalam fraksi setengah ukuran arena (x, y).
-    private static readonly Vector2[] RockAnchors =
+    [InitializeOnLoadMethod]
+    private static void QueueAutoSetup()
     {
-        new Vector2(-0.80f, 0.64f), new Vector2(-0.36f, 0.64f),
-        new Vector2(0.36f, 0.64f), new Vector2(0.80f, 0.64f),
-        new Vector2(-0.80f, 0.21f), new Vector2(-0.36f, 0.21f),
-        new Vector2(0.36f, 0.21f), new Vector2(0.80f, 0.21f),
-        new Vector2(-0.80f, -0.21f), new Vector2(-0.36f, -0.21f),
-        new Vector2(0.36f, -0.21f), new Vector2(0.80f, -0.21f),
-        new Vector2(-0.80f, -0.64f), new Vector2(-0.36f, -0.64f),
-        new Vector2(0.36f, -0.64f), new Vector2(0.80f, -0.64f)
-    };
+        EditorApplication.delayCall += TryAutoSetup;
+    }
 
-    // 6 titik per sisi (kiri/kanan/atas/bawah) = 24 spawn point.
-    private static readonly float[] SpawnLineAnchors = { -0.80f, -0.48f, -0.16f, 0.16f, 0.48f, 0.80f };
+    private static void TryAutoSetup()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+            EditorApplication.playModeStateChanged += OnPlayModeChanged;
+            return;
+        }
+
+        if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+        {
+            EditorApplication.delayCall += TryAutoSetup;
+            return;
+        }
+
+        if (SessionState.GetBool(SessionKey, false) && AllPrefabsExist()) return;
+        if (SessionState.GetBool(SessionKey, false)) return;
+
+        SessionState.SetBool(SessionKey, true);
+        if (AllPrefabsExist()) return;
+
+        Debug.Log("[ArenaSetup] Auto-setup: membuat prefab Arena 1 & Arena 2...");
+        try
+        {
+            Run();
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[ArenaSetup] Auto-setup gagal: " + e.Message +
+                " Jalankan manual: Tools > Wave Breaker > Setup Arena");
+        }
+    }
+
+    private static void OnPlayModeChanged(PlayModeStateChange change)
+    {
+        if (change != PlayModeStateChange.EnteredEditMode) return;
+        EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+        EditorApplication.delayCall += TryAutoSetup;
+    }
 
     [MenuItem("Tools/Wave Breaker/Setup Arena")]
     public static void Run()
     {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogWarning("[ArenaSetup] Keluar dari Play Mode dulu sebelum setup arena.");
+            return;
+        }
+
         try
         {
-            EnsureFolders();
-            ConfigureSprites();
-
-            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-
-            var floorTiles = GetOrCreateTiles(FloorNames, Tile.ColliderType.None);
-            var wallTiles = GetOrCreateTiles(WallNames, Tile.ColliderType.Grid);
-
-            BuildArena(floorTiles, wallTiles);
-            SetupCamera();
-            SetupPlayer();
-
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene);
-
-            AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-
-            ValidateInternal();
-
-            Debug.Log("[ArenaSetup] Selesai: arena " + ArenaWidth + "x" + ArenaHeight
-                + ", kamera follow, penghalang, dan spawn point siap.");
+            BuildAll();
+            SessionState.SetBool(SessionKey, true);
+            Debug.Log("[ArenaSetup] Selesai: prefab arena siap (" + ArenaCatalog.Count + " arena).");
         }
         catch (Exception e)
         {
@@ -89,45 +95,120 @@ public static class ArenaSetup
     [MenuItem("Tools/Wave Breaker/Validate Arena")]
     public static void Validate()
     {
-        if (SceneManager.GetActiveScene().path != ScenePath)
-            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-
-        ValidateInternal();
-        Debug.Log("[ArenaSetup] VALIDASI OK - arena, kamera, penghalang, dan spawn point lengkap.");
+        try
+        {
+            ValidatePrefabs();
+            Debug.Log("[ArenaSetup] VALIDASI OK - semua prefab arena, tilemap, penghalang, spawn point, dan ArenaManager lengkap.");
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("[ArenaSetup] VALIDASI GAGAL: " + e.Message);
+            throw;
+        }
     }
 
-    private static void EnsureFolders()
+    // ------------------------------------------------------------------
+    // Build
+    // ------------------------------------------------------------------
+
+    private static void BuildAll()
     {
-        if (!AssetDatabase.IsValidFolder("Assets/Art"))
-            AssetDatabase.CreateFolder("Assets", "Art");
+        EnsureAssetFolder(PrefabsFolder);
 
-        if (!AssetDatabase.IsValidFolder(ArtFolder))
-            AssetDatabase.CreateFolder("Assets/Art", "Arena");
+        foreach (var def in ArenaCatalog.All)
+            ConfigureSprites(def);
 
-        if (!AssetDatabase.IsValidFolder("Assets/Tiles"))
-            AssetDatabase.CreateFolder("Assets", "Tiles");
-
-        if (!AssetDatabase.IsValidFolder(TileFolder))
-            AssetDatabase.CreateFolder("Assets/Tiles", "Arena");
-    }
-
-    private static IEnumerable<string> AllSpriteNames()
-    {
-        foreach (var name in FloorNames) yield return name;
-        foreach (var name in WallNames) yield return name;
-        yield return "pillar";
-        yield return "rock";
-    }
-
-    private static void ConfigureSprites()
-    {
         AssetDatabase.Refresh();
 
-        foreach (var name in AllSpriteNames())
+        foreach (var def in ArenaCatalog.All)
+            BuildPrefab(def);
+
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        ValidatePrefabs();
+    }
+
+    private static void BuildPrefab(ArenaDefinition def)
+    {
+        EnsureAssetFolder(def.TileFolder);
+
+        var floorTiles = GetOrCreateTiles(def, ArenaCatalog.FloorTileNames, Tile.ColliderType.None);
+        var wallTiles = GetOrCreateTiles(def, ArenaCatalog.WallTileNames, Tile.ColliderType.Grid);
+        Sprite pillarSprite = LoadResourceSprite(def, "pillar");
+        Sprite rockSprite = LoadResourceSprite(def, "rock");
+
+        GameObject root = ArenaFactory.Build(def, floorTiles, wallTiles, pillarSprite, rockSprite, null);
+        string path = PrefabPath(def);
+
+        try
         {
-            string path = ArtFolder + "/" + name + ".png";
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(root);
+        }
+    }
+
+    private static bool AllPrefabsExist()
+    {
+        foreach (var def in ArenaCatalog.All)
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(def)) == null) return false;
+        }
+        return true;
+    }
+
+    private static string PrefabPath(ArenaDefinition def)
+    {
+        return "Assets/Resources/" + def.PrefabResource + ".prefab";
+    }
+
+    private static string SpritePath(ArenaDefinition def, string name)
+    {
+        return SpritesRoot + "/" + def.SpriteResourceFolder + "/" + name + ".png";
+    }
+
+    private static void EnsureAssetFolder(string assetPath)
+    {
+        if (AssetDatabase.IsValidFolder(assetPath)) return;
+
+        string[] parts = assetPath.Split('/');
+        string current = parts[0];
+        for (int i = 1; i < parts.Length; i++)
+        {
+            string next = current + "/" + parts[i];
+            if (!AssetDatabase.IsValidFolder(next))
+                AssetDatabase.CreateFolder(current, parts[i]);
+            current = next;
+        }
+    }
+
+    private static void ConfigureSprites(ArenaDefinition def)
+    {
+        EnsureAssetFolder(SpritesRoot + "/" + def.SpriteResourceFolder);
+
+        var names = new List<string>();
+        names.AddRange(ArenaCatalog.FloorTileNames);
+        names.AddRange(ArenaCatalog.WallTileNames);
+        names.AddRange(PropSpriteNames);
+
+        foreach (string name in names)
+        {
+            string path = SpritePath(def, name);
             if (!(AssetImporter.GetAtPath(path) is TextureImporter importer))
                 throw new Exception("[ArenaSetup] Sprite tidak ditemukan / bukan texture: " + path);
+
+            bool changed = false;
+            if (importer.textureType != TextureImporterType.Sprite ||
+                importer.spriteImportMode != SpriteImportMode.Single ||
+                Mathf.Abs(importer.spritePixelsPerUnit - PixelsPerUnit) > 0.001f ||
+                importer.filterMode != FilterMode.Point ||
+                importer.mipmapEnabled ||
+                importer.wrapMode != TextureWrapMode.Clamp)
+                changed = true;
+
+            if (!changed) continue;
 
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
@@ -149,19 +230,17 @@ public static class ArenaSetup
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.SaveAndReimport();
         }
-
-        AssetDatabase.Refresh();
     }
 
-    private static Tile[] GetOrCreateTiles(string[] names, Tile.ColliderType colliderType)
+    private static Tile[] GetOrCreateTiles(ArenaDefinition def, string[] names, Tile.ColliderType colliderType)
     {
         var tiles = new Tile[names.Length];
 
         for (int i = 0; i < names.Length; i++)
         {
             string name = names[i];
-            string spritePath = ArtFolder + "/" + name + ".png";
-            string tilePath = TileFolder + "/" + name + ".asset";
+            string spritePath = SpritePath(def, name);
+            string tilePath = def.TileFolder + "/" + name + ".asset";
 
             var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
             if (sprite == null)
@@ -186,418 +265,24 @@ public static class ArenaSetup
         return tiles;
     }
 
-    private static void BuildArena(Tile[] floorTiles, Tile[] wallTiles)
+    private static Sprite LoadResourceSprite(ArenaDefinition def, string name)
     {
-        var existing = GameObject.Find("Arena");
-        if (existing != null)
-            UnityEngine.Object.DestroyImmediate(existing);
-
-        var root = new GameObject("Arena");
-
-        var gridGo = new GameObject("Grid");
-        gridGo.transform.SetParent(root.transform, false);
-        var grid = gridGo.AddComponent<Grid>();
-        grid.cellSize = new Vector3(1f, 1f, 0f);
-        grid.cellLayout = GridLayout.CellLayout.Rectangle;
-
-        var floorGo = new GameObject("Floor");
-        floorGo.transform.SetParent(gridGo.transform, false);
-        var floorMap = floorGo.AddComponent<Tilemap>();
-        var floorRenderer = floorGo.AddComponent<TilemapRenderer>();
-        floorRenderer.sortingOrder = -20;
-
-        var wallGo = new GameObject("Walls");
-        wallGo.transform.SetParent(gridGo.transform, false);
-        var wallMap = wallGo.AddComponent<Tilemap>();
-        var wallRenderer = wallGo.AddComponent<TilemapRenderer>();
-        wallRenderer.sortingOrder = -10;
-
-        var wallCollider = wallGo.AddComponent<TilemapCollider2D>();
-        var composite = wallGo.AddComponent<CompositeCollider2D>();
-        var body = wallGo.GetComponent<Rigidbody2D>();
-        body.bodyType = RigidbodyType2D.Static;
-        wallCollider.compositeOperation = Collider2D.CompositeOperation.Merge;
-        composite.geometryType = CompositeCollider2D.GeometryType.Polygons;
-        composite.generationType = CompositeCollider2D.GenerationType.Synchronous;
-
-        for (int x = MinX; x <= MaxX; x++)
-        {
-            for (int y = MinY; y <= MaxY; y++)
-            {
-                int hash = unchecked((x * 73856093) ^ (y * 19349663)) & 0x7fffffff;
-                var cell = new Vector3Int(x, y, 0);
-
-                floorMap.SetTile(cell, floorTiles[hash % floorTiles.Length]);
-
-                float tint = 0.93f + (hash % 8) * 0.01f;
-                floorMap.SetColor(cell, new Color(tint, tint, tint, 1f));
-
-                bool border = x == MinX || x == MaxX || y == MinY || y == MaxY;
-                if (border)
-                    wallMap.SetTile(cell, wallTiles[(x + y) & 1]);
-            }
-        }
-
-        floorMap.CompressBounds();
-        wallMap.CompressBounds();
-        composite.GenerateGeometry();
-
-        BuildProps(root.transform);
-        var spawns = BuildSpawnPoints(root.transform);
-        BuildManager(root.transform, spawns);
+        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SpritePath(def, name));
+        if (sprite == null)
+            throw new Exception("[ArenaSetup] Sprite tidak ditemukan: " + SpritePath(def, name));
+        return sprite;
     }
 
-    private static Vector3[] BuildPillarPositions()
-    {
-        float x = ArenaSize.x * 0.5f - 11f;
-        float y = ArenaSize.y * 0.5f - 6f;
+    // ------------------------------------------------------------------
+    // Validasi prefab
+    // ------------------------------------------------------------------
 
-        return new[]
-        {
-            new Vector3(-x, y, 0f),
-            new Vector3(x, y, 0f),
-            new Vector3(-x, -y, 0f),
-            new Vector3(x, -y, 0f)
-        };
-    }
-
-    private static Vector3[] BuildRockPositions()
-    {
-        var half = ArenaSize * 0.5f;
-        var result = new Vector3[RockAnchors.Length];
-
-        for (int i = 0; i < RockAnchors.Length; i++)
-        {
-            float jitterX = ((i * 37) % 11 - 5) * 0.12f;
-            float jitterY = ((i * 53) % 9 - 4) * 0.12f;
-
-            result[i] = new Vector3(
-                RockAnchors[i].x * half.x + jitterX,
-                RockAnchors[i].y * half.y + jitterY,
-                0f);
-        }
-
-        return result;
-    }
-
-    private static void BuildProps(Transform parent)
-    {
-        var props = new GameObject("Props");
-        props.transform.SetParent(parent, false);
-
-        var pillarSprite = LoadSprite("pillar");
-        var rockSprite = LoadSprite("rock");
-
-        var pillars = BuildPillarPositions();
-        for (int i = 0; i < pillars.Length; i++)
-        {
-            CreateProp("Pillar_" + (i + 1), props.transform, pillars[i],
-                pillarSprite, new Vector2(1.8f, 1.7f), new Vector2(0f, -0.1f));
-        }
-
-        var rocks = BuildRockPositions();
-        for (int i = 0; i < rocks.Length; i++)
-        {
-            CreateProp("Rock_" + (i + 1), props.transform, rocks[i],
-                rockSprite, new Vector2(1.7f, 1.2f), new Vector2(0f, -0.1f));
-        }
-    }
-
-    private static GameObject CreateProp(string name, Transform parent, Vector3 position,
-        Sprite sprite, Vector2 colliderSize, Vector2 colliderOffset)
-    {
-        var go = new GameObject(name);
-        go.transform.SetParent(parent, false);
-        go.transform.position = position;
-
-        var renderer = go.AddComponent<SpriteRenderer>();
-        renderer.sprite = sprite;
-        renderer.sortingOrder = 0;
-
-        var collider = go.AddComponent<BoxCollider2D>();
-        collider.size = colliderSize;
-        collider.offset = colliderOffset;
-
-        return go;
-    }
-
-    private static Vector3[] BuildSpawnPositions()
-    {
-        var half = ArenaSize * 0.5f;
-        float sideX = half.x - 2.5f;
-        float sideY = half.y - 2.5f;
-
-        var positions = new List<Vector3>(SpawnLineAnchors.Length * 4);
-
-        foreach (var t in SpawnLineAnchors)
-        {
-            positions.Add(new Vector3(t * half.x, sideY, 0f));
-            positions.Add(new Vector3(t * half.x, -sideY, 0f));
-            positions.Add(new Vector3(-sideX, t * half.y, 0f));
-            positions.Add(new Vector3(sideX, t * half.y, 0f));
-        }
-
-        return positions.ToArray();
-    }
-
-    private static Transform[] BuildSpawnPoints(Transform parent)
-    {
-        var group = new GameObject("SpawnPoints");
-        group.transform.SetParent(parent, false);
-
-        var positions = BuildSpawnPositions();
-        var points = new Transform[positions.Length];
-
-        for (int i = 0; i < positions.Length; i++)
-        {
-            var go = new GameObject("SpawnPoint_" + (i + 1));
-            go.transform.SetParent(group.transform, false);
-            go.transform.position = positions[i];
-            points[i] = go.transform;
-        }
-
-        return points;
-    }
-
-    private static void BuildManager(Transform parent, Transform[] spawns)
-    {
-        var go = new GameObject("ArenaManager");
-        go.transform.SetParent(parent, false);
-
-        var manager = go.AddComponent<ArenaManager>();
-        var serialized = new SerializedObject(manager);
-        serialized.FindProperty("arenaSize").vector2Value = ArenaSize;
-        serialized.FindProperty("arenaCenter").vector2Value = ArenaCenter;
-
-        var array = serialized.FindProperty("spawnPoints");
-        array.arraySize = spawns.Length;
-        for (int i = 0; i < spawns.Length; i++)
-            array.GetArrayElementAtIndex(i).objectReferenceValue = spawns[i];
-
-        serialized.ApplyModifiedPropertiesWithoutUndo();
-    }
-
-    private static void SetupCamera()
-    {
-        var cam = Camera.main;
-        if (cam == null)
-            throw new Exception("[ArenaSetup] Main Camera tidak ditemukan.");
-
-        var follow = cam.GetComponent<CameraFollow>();
-        if (follow != null)
-            follow.enabled = false;
-
-        var arenaCamera = cam.GetComponent<ArenaCamera>();
-        if (arenaCamera == null)
-            arenaCamera = cam.gameObject.AddComponent<ArenaCamera>();
-
-        var player = GameObject.Find("Player");
-        if (player == null)
-            throw new Exception("[ArenaSetup] Player tidak ditemukan.");
-
-        var serialized = new SerializedObject(arenaCamera);
-        serialized.FindProperty("mode").enumValueIndex = (int)ArenaCamera.Mode.FollowPlayer;
-        serialized.FindProperty("arenaSize").vector2Value = ArenaSize;
-        serialized.FindProperty("arenaCenter").vector2Value = ArenaCenter;
-        serialized.FindProperty("followTarget").objectReferenceValue = player.transform;
-        serialized.FindProperty("followSmoothTime").floatValue = 0.12f;
-        serialized.FindProperty("followZoom").floatValue = 6f;
-        serialized.FindProperty("clampToArena").boolValue = true;
-        serialized.ApplyModifiedPropertiesWithoutUndo();
-
-        cam.orthographic = true;
-        cam.orthographicSize = 6f;
-        cam.clearFlags = CameraClearFlags.SolidColor;
-        cam.backgroundColor = new Color32(20, 16, 31, 255);
-        cam.transform.position = new Vector3(ArenaCenter.x, ArenaCenter.y, -10f);
-    }
-
-    private static void SetupPlayer()
-    {
-        var player = GameObject.Find("Player");
-        if (player == null)
-            throw new Exception("[ArenaSetup] Player tidak ditemukan di scene.");
-
-        player.transform.position = Vector3.zero;
-    }
-
-    private static void ValidateInternal()
+    private static void ValidatePrefabs()
     {
         var problems = new List<string>();
 
-        foreach (var name in AllSpriteNames())
-        {
-            string spritePath = ArtFolder + "/" + name + ".png";
-            if (AssetDatabase.LoadAssetAtPath<Sprite>(spritePath) == null)
-                problems.Add("Sprite arena hilang: " + name);
-
-            if (AssetImporter.GetAtPath(spritePath) is TextureImporter importer
-                && importer.spritePixelsPerUnit != PixelsPerUnit)
-                problems.Add("PPU " + name + " bukan " + PixelsPerUnit);
-        }
-
-        foreach (var name in FloorNames)
-        {
-            if (AssetDatabase.LoadAssetAtPath<Tile>(TileFolder + "/" + name + ".asset") == null)
-                problems.Add("Tile asset hilang: " + name);
-        }
-
-        foreach (var name in WallNames)
-        {
-            if (AssetDatabase.LoadAssetAtPath<Tile>(TileFolder + "/" + name + ".asset") == null)
-                problems.Add("Tile asset hilang: " + name);
-        }
-
-        var arena = GameObject.Find("Arena");
-        if (arena == null)
-        {
-            problems.Add("GameObject 'Arena' tidak ditemukan.");
-        }
-        else
-        {
-            var grid = arena.transform.Find("Grid");
-            if (grid == null)
-            {
-                problems.Add("Arena tanpa Grid.");
-            }
-            else
-            {
-                var floor = grid.Find("Floor");
-                if (floor == null || floor.GetComponent<Tilemap>() == null)
-                {
-                    problems.Add("Arena tanpa Tilemap Floor.");
-                }
-                else
-                {
-                    int floorCount = CountTiles(floor.GetComponent<Tilemap>());
-                    int expectedFloor = ArenaWidth * ArenaHeight;
-                    if (floorCount != expectedFloor)
-                        problems.Add("Tile lantai = " + floorCount + " (harus " + expectedFloor + ").");
-                }
-
-                var walls = grid.Find("Walls");
-                if (walls == null)
-                {
-                    problems.Add("Arena tanpa Tilemap Walls.");
-                }
-                else
-                {
-                    var wallMap = walls.GetComponent<Tilemap>();
-                    if (wallMap == null)
-                    {
-                        problems.Add("Walls tanpa Tilemap.");
-                    }
-                    else
-                    {
-                        int wallCount = CountTiles(wallMap);
-                        int expectedWall = 2 * (ArenaWidth + ArenaHeight) - 4;
-                        if (wallCount != expectedWall)
-                            problems.Add("Tile dinding = " + wallCount + " (harus " + expectedWall + ").");
-                    }
-
-                    var wallCollider = walls.GetComponent<TilemapCollider2D>();
-                    if (wallCollider == null || wallCollider.compositeOperation == Collider2D.CompositeOperation.None)
-                        problems.Add("Walls tanpa TilemapCollider2D (compositeOperation).");
-
-                    var composite = walls.GetComponent<CompositeCollider2D>();
-                    if (composite == null)
-                        problems.Add("Walls tanpa CompositeCollider2D.");
-
-                    var body = walls.GetComponent<Rigidbody2D>();
-                    if (body == null || body.bodyType != RigidbodyType2D.Static)
-                        problems.Add("Walls tanpa Rigidbody2D Static.");
-                }
-            }
-
-            int pillars = 0;
-            int rocks = 0;
-            foreach (var child in arena.GetComponentsInChildren<Transform>(true))
-            {
-                if (child.name.StartsWith("Pillar_")) pillars++;
-                else if (child.name.StartsWith("Rock_")) rocks++;
-            }
-
-            int expectedPillars = BuildPillarPositions().Length;
-            int expectedRocks = BuildRockPositions().Length;
-
-            if (pillars != expectedPillars)
-                problems.Add("Jumlah pilar = " + pillars + " (harus " + expectedPillars + ").");
-
-            if (rocks != expectedRocks)
-                problems.Add("Jumlah batu = " + rocks + " (harus " + expectedRocks + ").");
-
-            var spawnGroup = arena.transform.Find("SpawnPoints");
-            int expectedSpawns = BuildSpawnPositions().Length;
-            if (spawnGroup == null || spawnGroup.childCount != expectedSpawns)
-                problems.Add("SpawnPoints = " + (spawnGroup != null ? spawnGroup.childCount : 0)
-                    + " (harus " + expectedSpawns + ").");
-
-            var manager = arena.GetComponentInChildren<ArenaManager>();
-            if (manager == null)
-            {
-                problems.Add("Arena tanpa ArenaManager.");
-            }
-            else
-            {
-                var serialized = new SerializedObject(manager);
-                var array = serialized.FindProperty("spawnPoints");
-                if (array == null || array.arraySize != expectedSpawns)
-                    problems.Add("ArenaManager.spawnPoints belum di-assign lengkap.");
-            }
-        }
-
-        var cam = Camera.main;
-        if (cam == null)
-        {
-            problems.Add("Main Camera tidak ditemukan.");
-        }
-        else
-        {
-            var arenaCamera = cam.GetComponent<ArenaCamera>();
-            if (arenaCamera == null)
-            {
-                problems.Add("Camera tanpa ArenaCamera.");
-            }
-            else
-            {
-                var serialized = new SerializedObject(arenaCamera);
-                if (serialized.FindProperty("mode").enumValueIndex != (int)ArenaCamera.Mode.FollowPlayer)
-                    problems.Add("ArenaCamera bukan mode FollowPlayer.");
-
-                if (serialized.FindProperty("followTarget").objectReferenceValue == null)
-                    problems.Add("ArenaCamera.followTarget belum di-assign.");
-
-                if (Mathf.Abs(serialized.FindProperty("followZoom").floatValue - 6f) > 0.01f)
-                    problems.Add("ArenaCamera.followZoom bukan 6.");
-
-                if (!serialized.FindProperty("clampToArena").boolValue)
-                    problems.Add("ArenaCamera.clampToArena harus aktif.");
-            }
-
-            var follow = cam.GetComponent<CameraFollow>();
-            if (follow != null && follow.enabled)
-                problems.Add("CameraFollow masih aktif (harus nonaktif untuk arena).");
-
-            if (!cam.orthographic)
-                problems.Add("Kamera arena harus orthographic.");
-
-            if (Mathf.Abs(cam.transform.position.z + 10f) > 0.01f)
-                problems.Add("Posisi z kamera bukan -10.");
-        }
-
-        var player = GameObject.Find("Player");
-        if (player == null)
-        {
-            problems.Add("Player tidak ditemukan.");
-        }
-        else
-        {
-            var position = player.transform.position;
-            float limitX = ArenaSize.x * 0.5f - 1.5f;
-            float limitY = ArenaSize.y * 0.5f - 1.5f;
-            if (Mathf.Abs(position.x) > limitX || Mathf.Abs(position.y) > limitY)
-                problems.Add("Player berada di luar area main: " + position);
-        }
+        foreach (var def in ArenaCatalog.All)
+            ValidatePrefab(def, problems);
 
         if (problems.Count > 0)
         {
@@ -607,12 +292,170 @@ public static class ArenaSetup
         }
     }
 
-    private static Sprite LoadSprite(string name)
+    private static void ValidatePrefab(ArenaDefinition def, List<string> problems)
     {
-        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(ArtFolder + "/" + name + ".png");
-        if (sprite == null)
-            throw new Exception("[ArenaSetup] Sprite tidak ditemukan: " + name);
-        return sprite;
+        string path = PrefabPath(def);
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null)
+        {
+            problems.Add("Prefab arena hilang: " + path);
+            return;
+        }
+
+        GameObject root = PrefabUtility.LoadPrefabContents(path);
+        if (root == null)
+        {
+            problems.Add("Prefab tidak bisa dimuat: " + path);
+            return;
+        }
+
+        try
+        {
+            string label = "[" + def.Id + "] ";
+            int width = Mathf.Max(1, Mathf.RoundToInt(def.Size.x));
+            int height = Mathf.Max(1, Mathf.RoundToInt(def.Size.y));
+
+            var grid = root.transform.Find("Grid");
+            if (grid == null || grid.GetComponent<Grid>() == null)
+            {
+                problems.Add(label + "Prefab tanpa Grid.");
+                return;
+            }
+
+            var floor = grid.Find("Floor");
+            Tilemap floorMap = floor != null ? floor.GetComponent<Tilemap>() : null;
+            if (floorMap == null)
+            {
+                problems.Add(label + "Prefab tanpa Tilemap Floor.");
+            }
+            else
+            {
+                int count = CountTiles(floorMap);
+                if (count != width * height)
+                    problems.Add(label + "Tile lantai = " + count + " (harus " + (width * height) + ").");
+            }
+
+            var walls = grid.Find("Walls");
+            if (walls == null)
+            {
+                problems.Add(label + "Prefab tanpa Tilemap Walls.");
+            }
+            else
+            {
+                var wallMap = walls.GetComponent<Tilemap>();
+                if (wallMap == null)
+                {
+                    problems.Add(label + "Walls tanpa Tilemap.");
+                }
+                else
+                {
+                    int wallCount = CountTiles(wallMap);
+                    int expectedWall = 2 * (width + height) - 4;
+                    if (wallCount != expectedWall)
+                        problems.Add(label + "Tile dinding = " + wallCount + " (harus " + expectedWall + ").");
+                }
+
+                var wallCollider = walls.GetComponent<TilemapCollider2D>();
+                if (wallCollider == null || wallCollider.compositeOperation == Collider2D.CompositeOperation.None)
+                    problems.Add(label + "Walls tanpa TilemapCollider2D (compositeOperation).");
+
+                var composite = walls.GetComponent<CompositeCollider2D>();
+                if (composite == null) problems.Add(label + "Walls tanpa CompositeCollider2D.");
+
+                var body = walls.GetComponent<Rigidbody2D>();
+                if (body == null || body.bodyType != RigidbodyType2D.Static)
+                    problems.Add(label + "Walls tanpa Rigidbody2D Static.");
+            }
+
+            int pillars = 0;
+            int rocks = 0;
+            var propColliders = new List<Collider2D>();
+            foreach (var child in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (child.name.StartsWith("Pillar_")) pillars++;
+                else if (child.name.StartsWith("Rock_")) rocks++;
+
+                if (child.name.StartsWith("Pillar_") || child.name.StartsWith("Rock_"))
+                {
+                    var col = child.GetComponent<Collider2D>();
+                    if (col == null) problems.Add(label + child.name + " tanpa collider.");
+                    else propColliders.Add(col);
+
+                    if (child.GetComponent<SpriteRenderer>() == null)
+                        problems.Add(label + child.name + " tanpa SpriteRenderer.");
+                }
+            }
+
+            if (pillars != def.PillarCount)
+                problems.Add(label + "Jumlah pilar = " + pillars + " (harus " + def.PillarCount + ").");
+            if (rocks != def.RockCount)
+                problems.Add(label + "Jumlah batu = " + rocks + " (harus " + def.RockCount + ").");
+
+            var spawnGroup = root.transform.Find("SpawnPoints");
+            int spawnCount = spawnGroup != null ? spawnGroup.childCount : 0;
+            if (spawnGroup == null || spawnCount != def.SpawnCount)
+                problems.Add(label + "SpawnPoints = " + spawnCount + " (harus " + def.SpawnCount + ").");
+
+            var manager = root.GetComponentInChildren<ArenaManager>();
+            if (manager == null)
+            {
+                problems.Add(label + "Prefab tanpa ArenaManager.");
+            }
+            else
+            {
+                if ((manager.Size - def.Size).sqrMagnitude > 0.01f)
+                    problems.Add(label + "ArenaManager.Size tidak cocok dengan definisi.");
+                if ((manager.Center - def.Center).sqrMagnitude > 0.01f)
+                    problems.Add(label + "ArenaManager.Center tidak cocok dengan definisi.");
+                if (manager.SpawnPoints == null || manager.SpawnPoints.Length != def.SpawnCount)
+                    problems.Add(label + "ArenaManager.spawnPoints belum di-assign lengkap.");
+            }
+
+            if (spawnGroup != null)
+            {
+                foreach (Transform spawn in spawnGroup)
+                {
+                    Vector2 pos = spawn.position;
+                    if (manager != null && !manager.Contains(pos, 0.01f))
+                        problems.Add(label + spawn.name + " berada di luar arena: " + pos);
+
+                    foreach (var prop in propColliders)
+                    {
+                        if (prop == null) continue;
+                        Bounds b = prop.bounds;
+                        if (pos.x >= b.min.x - 0.5f && pos.x <= b.max.x + 0.5f &&
+                            pos.y >= b.min.y - 0.5f && pos.y <= b.max.y + 0.5f)
+                        {
+                            problems.Add(label + spawn.name + " terlalu dekat / di dalam " + prop.name + ".");
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // Pastikan semua tile memakai sprite yang memang ter-assign.
+            ValidateTilemapSprites(label + "Floor", floorMap, problems);
+            ValidateTilemapSprites(label + "Walls", walls != null ? walls.GetComponent<Tilemap>() : null, problems);
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+    }
+
+    private static void ValidateTilemapSprites(string label, Tilemap map, List<string> problems)
+    {
+        if (map == null) return;
+
+        foreach (var position in map.cellBounds.allPositionsWithin)
+        {
+            if (!map.HasTile(position)) continue;
+            var tile = map.GetTile(position) as Tile;
+            if (tile == null || tile.sprite == null)
+            {
+                problems.Add(label + " punya tile tanpa sprite di " + position + ".");
+                return;
+            }
+        }
     }
 
     private static int CountTiles(Tilemap tilemap)
@@ -622,8 +465,7 @@ public static class ArenaSetup
         int count = 0;
         foreach (var position in tilemap.cellBounds.allPositionsWithin)
         {
-            if (tilemap.HasTile(position))
-                count++;
+            if (tilemap.HasTile(position)) count++;
         }
         return count;
     }

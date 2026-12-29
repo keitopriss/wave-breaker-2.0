@@ -71,6 +71,8 @@ public class XpOrb : MonoBehaviour
 
         if (distance < collectDistance)
         {
+            GameAudio.Play("xp_pickup");
+
             level.AddXp(value);
             Destroy(gameObject);
         }
