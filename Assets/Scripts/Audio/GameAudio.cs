@@ -18,6 +18,21 @@ public class GameAudio : MonoBehaviour
 
     private const string SfxFolder = "Audio/Sfx";
     private const int VoiceCountDefault = 16;
+    private const string SfxVolumePrefsKey = "wavebreaker.settings.sfxVolume";
+
+    // Volume master dari menu Options (0..1), tersimpan di PlayerPrefs.
+    private static float masterVolume = 1f;
+
+    /// <summary>Volume master SFX saat ini (0..1).</summary>
+    public static float MasterVolume => masterVolume;
+
+    /// <summary>Atur volume master SFX dan simpan permanen (dipakai slider Options).</summary>
+    public static void SetMasterVolume(float value)
+    {
+        masterVolume = Mathf.Clamp01(value);
+        PlayerPrefs.SetFloat(SfxVolumePrefsKey, masterVolume);
+        PlayerPrefs.Save();
+    }
 
     private static readonly Dictionary<string, float> Volumes = new Dictionary<string, float>
     {
@@ -74,6 +89,7 @@ public class GameAudio : MonoBehaviour
         LastPlay.Clear();
         WarnedMissing.Clear();
         clipsLoaded = false;
+        masterVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(SfxVolumePrefsKey, 1f));
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -200,7 +216,7 @@ public class GameAudio : MonoBehaviour
         float jitter = NoJitter.Contains(eventName) ? 1f : Random.Range(0.94f, 1.06f);
         voice.pitch = Mathf.Clamp(pitchScale * jitter, 0.1f, 3f);
         float volume = Volumes.TryGetValue(eventName, out float vol) ? vol : 0.7f;
-        voice.volume = Mathf.Clamp01(volume * volumeScale);
+        voice.volume = Mathf.Clamp01(volume * volumeScale * masterVolume);
         voice.PlayOneShot(clip);
     }
 }

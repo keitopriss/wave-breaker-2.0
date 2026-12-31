@@ -21,6 +21,7 @@ public class MainMenuUI : MonoBehaviour
     {
         Title,
         HowTo,
+        Options,
         Character,
         Weapon,
         Arena
@@ -64,9 +65,9 @@ public class MainMenuUI : MonoBehaviour
     // Judul
     private const int TitleTopY = 146;
     private const int TitleBottomY = 110;
-    private const int SubtitleY = 96;
-    private const int MenuFirstY = 68;
-    private const int MenuPitch = 24;
+    private const int SubtitleY = 92;
+    private const int MenuFirstY = 76;
+    private const int MenuPitch = 22;
 
     // Layar selection
     private const int InfoTopY = 148;
@@ -101,14 +102,13 @@ public class MainMenuUI : MonoBehaviour
     private const int LockBadgePixelHeight = 28;
     private const int MiniLockPixelHeight = 9;
 
-    // Preview besar senjata terpilih di layar Pilih Senjata (sebelah kiri
-    // potret karakter). 84x60 px = tiap piksel sprite senjata jadi 3x3 px.
-    private const int WeaponPreviewCenterX = 190;
-    private const int WeaponPreviewCenterY = 112;
-    private const float WeaponPreviewWidth = 84f;
-    private const float WeaponPreviewHeight = 60f;
-    private const float WeaponIconMaxWidth = 18f;
-    private const float WeaponIconMaxHeight = 14f;
+    // Kartu pilihan senjata di layar Pilih Senjata: kotak teks saja (tanpa
+    // gambar senjata) di zona kiri panel (x18..230), sengaja berhenti
+    // sebelum potret karakter di kanan supaya tidak bertumpuk.
+    private const int WeaponCardBottomY = 44;
+    private const int WeaponCardHeight = 44;
+    private const int WeaponCardGap = 8;
+    private const int WeaponCardsTotalWidth = 212;
 
     private const int BarHeight = 30;
     private const int NavButtonWidth = 84;
@@ -122,7 +122,7 @@ public class MainMenuUI : MonoBehaviour
     private const float NoticeDuration = 1.8f;
     private const float CoinFlashTime = 0.3f;
 
-    private static readonly string[] TitleLabels = { "MULAI", "CARA MAIN", "KELUAR" };
+    private static readonly string[] TitleLabels = { "MULAI", "CARA MAIN", "OPTIONS", "KELUAR" };
     private static readonly string[] CharacterNames = { "JAKE", "VALENTINE", "ROSE", "SCARLETT" };
     private static readonly string[] WeaponNames = { "PISTOL", "SHOTGUN", "RIFLE", "SNIPER" };
 
@@ -138,14 +138,24 @@ public class MainMenuUI : MonoBehaviour
         new[] { "GELOMBANG API TIAP TEMBAKAN KE-3", "BAKAR 3 DAMAGE PER DETIK SELAMA 3 DETIK" }
     };
 
-    // 4 baris stats seragam untuk semua senjata (tanpa baris trait), angka
-    // mengikuti WeaponController.ApplyLoadout() dan urutan/labelnya sama.
+    // 5 baris seragam untuk semua senjata: baris pertama trait, lalu 4 stat
+    // yang angkanya mengikuti WeaponController.ApplyLoadout().
     private static readonly string[][] WeaponInfo =
     {
-        new[] { "DAMAGE 1 PER PELURU", "TEMBAK 4.5 PER DETIK", "MAX AMMO 6", "RELOAD 1.5 DETIK" },
-        new[] { "DAMAGE 1 PER PELURU", "TEMBAK 1.3 PER DETIK", "MAX AMMO 4", "RELOAD 2 DETIK" },
-        new[] { "DAMAGE 1 PER PELURU", "TEMBAK 10 PER DETIK", "MAX AMMO 15", "RELOAD 1.7 DETIK" },
-        new[] { "DAMAGE 5 PER PELURU", "TEMBAK 0.9 PER DETIK", "MAX AMMO 4", "RELOAD 2.2 DETIK", "PELURU MENEMBUS MUSUH" }
+        new[] { "SENJATA SEIMBANG", "DAMAGE 1 PER PELURU", "TEMBAK 4.5 PER DETIK", "MAX AMMO 6", "RELOAD 1.5 DETIK" },
+        new[] { "6 PELURU MENYEBAR", "DAMAGE 1 PER PELURU", "TEMBAK 1.3 PER DETIK", "MAX AMMO 4", "RELOAD 2 DETIK" },
+        new[] { "TEMBAK SANGAT CEPAT", "DAMAGE 1 PER PELURU", "TEMBAK 10 PER DETIK", "MAX AMMO 15", "RELOAD 1.7 DETIK" },
+        new[] { "PELURU MENEMBUS MUSUH", "DAMAGE 5 PER PELURU", "TEMBAK 0.9 PER DETIK", "MAX AMMO 4", "RELOAD 2.2 DETIK" }
+    };
+
+    // Rasio mini-bar perbandingan stat per senjata (damage, rate, ammo,
+    // reload terbalik: reload tercepat = bar penuh). Maks tiap stat = 1.
+    private static readonly float[][] WeaponBarRatios =
+    {
+        new[] { 0.2f, 0.45f, 0.4f, 1f },
+        new[] { 0.2f, 0.13f, 0.27f, 0.29f },
+        new[] { 0.2f, 1f, 1f, 0.71f },
+        new[] { 1f, 0.09f, 0.27f, 0f },
     };
 
     private const string LockedInfo = "BELUM TERBUKA";
@@ -250,8 +260,7 @@ public class MainMenuUI : MonoBehaviour
 
     private SpriteRenderer[] characterIcons;
     private SpriteRenderer[] characterLockIcons;
-    private SpriteRenderer[] weaponIcons;
-    private SpriteRenderer weaponPreviewRenderer;
+
     private PixelSurface surface;
 
     // Gembok prosedural (badge besar di potret & gembok mini di ikon).
@@ -288,6 +297,11 @@ public class MainMenuUI : MonoBehaviour
     private bool hoverHowToPrev;
     private bool hoverHowToNext;
 
+    // State layar Options (volume SFX).
+    private float optionsVolume = 1f;
+    private bool optionsHoverTest;
+    private float sliderRepeatTimer;
+
     private int howToPage;
 
     private Vector2 lastMouseScreen;
@@ -318,6 +332,7 @@ public class MainMenuUI : MonoBehaviour
         arenaIndex = Mathf.Clamp(LoadoutSelection.ArenaIndex, 0, ArenaCatalog.Count - 1);
 
         BuildUnlockState();
+        optionsVolume = GameAudio.MasterVolume;
         if (!arenaUnlocked[arenaIndex]) arenaIndex = 0;
         BuildContent();
         FitContent();
@@ -415,18 +430,6 @@ public class MainMenuUI : MonoBehaviour
             characterLockIcons[i].enabled = false;
         }
 
-        // Ikon mini tiap senjata di lingkaran pilihan (sprite senjata asli).
-        weaponIcons = new SpriteRenderer[WeaponNames.Length];
-        for (int i = 0; i < weaponIcons.Length; i++)
-        {
-            weaponIcons[i] = CreateRenderer("WeaponIcon" + i, sortingOrder + 2, content.transform);
-            weaponIcons[i].enabled = false;
-        }
-
-        // Preview besar senjata terpilih, memakai sprite yang sama dengan
-        // senjata di tangan player.
-        weaponPreviewRenderer = CreateRenderer("WeaponPreview", sortingOrder + 1, content.transform);
-        weaponPreviewRenderer.enabled = false;
     }
 
     private SpriteRenderer CreateRenderer(string name, int order, Transform parent)
@@ -590,6 +593,30 @@ public class MainMenuUI : MonoBehaviour
                 }
                 break;
 
+            case MenuScreen.Options:
+                if (back)
+                {
+                    GoTo(MenuScreen.Title);
+                    return true;
+                }
+
+                // Kiri/kanan mengubah volume; ditahan = repeat tiap 0,08 dtk.
+                bool leftHeld = keyboard.leftArrowKey.isPressed || keyboard.aKey.isPressed;
+                bool rightHeld = keyboard.rightArrowKey.isPressed || keyboard.dKey.isPressed;
+                if (leftHeld || rightHeld)
+                {
+                    sliderRepeatTimer -= Time.unscaledDeltaTime;
+                    if (sliderRepeatTimer <= 0f)
+                    {
+                        AdjustOptionsVolume(rightHeld ? 0.05f : -0.05f);
+                        sliderRepeatTimer = 0.08f;
+                    }
+                    return true;
+                }
+
+                sliderRepeatTimer = 0f;
+                break;
+
             case MenuScreen.Character:
                 if (left || right)
                 {
@@ -724,6 +751,11 @@ public class MainMenuUI : MonoBehaviour
                 hoverHowToNext = HowToNextRect().Contains(point);
                 break;
 
+            case MenuScreen.Options:
+                optionsHoverTest = OptionsTestButtonRect().Contains(point);
+                UpdateNavHover(point);
+                break;
+
             case MenuScreen.Character:
                 for (int i = 0; i < CharacterNames.Length; i++)
                 {
@@ -743,7 +775,7 @@ public class MainMenuUI : MonoBehaviour
             case MenuScreen.Weapon:
                 for (int i = 0; i < WeaponNames.Length; i++)
                 {
-                    if (!CircleHitRect(i).Contains(point)) continue;
+                    if (!WeaponCardRect(i).Contains(point)) continue;
                     if (weaponIndex != i)
                     {
                         weaponIndex = i;
@@ -799,6 +831,23 @@ public class MainMenuUI : MonoBehaviour
                 else if (HowToNextRect().Contains(point)) ChangeHowToPage(1);
                 break;
 
+            case MenuScreen.Options:
+                if (OptionsTestButtonRect().Contains(point))
+                {
+                    GameAudio.Play("ui_buy");
+                }
+                else if (new RectInt(OptionsSliderRect().x - 4, OptionsSliderRect().y - 6,
+                             OptionsSliderRect().width + 8, OptionsSliderRect().height + 12).Contains(point))
+                {
+                    RectInt track = OptionsSliderRect();
+                    SetOptionsVolume((point.x - track.x) / (float)track.width);
+                }
+                else if (BackNavRect().Contains(point))
+                {
+                    GoTo(MenuScreen.Title);
+                }
+                break;
+
             case MenuScreen.Character:
                 for (int i = 0; i < CharacterNames.Length; i++)
                 {
@@ -823,7 +872,7 @@ public class MainMenuUI : MonoBehaviour
             case MenuScreen.Weapon:
                 for (int i = 0; i < WeaponNames.Length; i++)
                 {
-                    if (!CircleHitRect(i).Contains(point)) continue;
+                    if (!WeaponCardRect(i).Contains(point)) continue;
                     if (weaponIndex != i)
                     {
                         weaponIndex = i;
@@ -876,6 +925,9 @@ public class MainMenuUI : MonoBehaviour
                 GoTo(MenuScreen.HowTo);
                 break;
             case 2:
+                GoTo(MenuScreen.Options);
+                break;
+            case 3:
                 SceneFlow.QuitGame();
                 break;
         }
@@ -1016,6 +1068,9 @@ public class MainMenuUI : MonoBehaviour
             case MenuScreen.HowTo:
                 DrawHowTo(surface);
                 break;
+            case MenuScreen.Options:
+                DrawOptions(surface);
+                break;
             case MenuScreen.Character:
                 DrawSelection(surface, true);
                 break;
@@ -1044,8 +1099,6 @@ public class MainMenuUI : MonoBehaviour
 
         if (portraitRenderer != null) SetRendererAlpha(portraitRenderer, alpha);
         if (portraitLockRenderer != null) SetRendererAlpha(portraitLockRenderer, alpha);
-        if (weaponPreviewRenderer != null) SetRendererAlpha(weaponPreviewRenderer, alpha);
-
         if (characterIcons != null)
         {
             for (int i = 0; i < characterIcons.Length; i++)
@@ -1056,12 +1109,6 @@ public class MainMenuUI : MonoBehaviour
         {
             for (int i = 0; i < characterLockIcons.Length; i++)
                 SetRendererAlpha(characterLockIcons[i], alpha);
-        }
-
-        if (weaponIcons != null)
-        {
-            for (int i = 0; i < weaponIcons.Length; i++)
-                SetRendererAlpha(weaponIcons[i], alpha);
         }
 
         if (content != null)
@@ -1096,6 +1143,17 @@ public class MainMenuUI : MonoBehaviour
         DrawGradientTitle(surface, "WAVE", TitleTopY + bob, glitch);
         DrawGradientTitle(surface, "BREAKER", TitleBottomY + bob, -glitch);
 
+        // Garis aksen gradasi di bawah judul dengan bulan sabit kecil di tengah.
+        for (int x = -72; x <= 72; x++)
+        {
+            float u = (x + 72) / 144f;
+            float fade = 1f - Mathf.Abs(u - 0.5f) * 2f;
+            Color32 accent = LerpColor(new Color32(160, 42, 36, 255), new Color32(246, 196, 84, 255), u);
+            accent.a = (byte)Mathf.RoundToInt(140f + 115f * fade);
+            surface.Px(PanelWidth / 2 + x, 101, accent);
+        }
+        DrawCrescent(surface, PanelWidth / 2, 104, 4, PixelPalette.Gold, 1);
+
         PixelFont.DrawCentered(surface, "SURVIVAL ARENA", PanelWidth / 2, SubtitleY, DimText, 1, true);
 
         // Garis pemisah pendek di kiri-kanan subtitle.
@@ -1125,25 +1183,37 @@ public class MainMenuUI : MonoBehaviour
         int width = PixelFont.Measure(label, 2);
         int leftX = PanelWidth / 2 - width / 2;
 
+        // Tombol kotak di tengah: terpilih berbingkai emas + glow berdenyut,
+        // lainnya panel redup. Bulan sabit di sisi panel terpilih bergerak pelan.
+        const int panelH = 18;
+        int panelW = width + 40;
+        int panelX = PanelWidth / 2 - panelW / 2;
+        int panelY = y - 4;
+
         if (selected)
         {
-            // Panel gelap berbingkai emas seperti baris terpilih di menu jeda.
-            int panelWidth = width + 52;
-            int panelX = PanelWidth / 2 - panelWidth / 2;
-            int panelY = y - 5;
+            float pulse = 0.5f + 0.5f * Mathf.Sin(clock * 4f);
+            surface.Fill(panelX - 2, panelY - 2, panelW + 4, panelH + 4,
+                WithAlpha(new Color32(120, 80, 30, 255), reveal * (0.35f + 0.3f * pulse)));
+        }
 
-            surface.Fill(panelX, panelY, panelWidth, 16,
-                WithAlpha(PixelPalette.PanelLight, reveal));
-            surface.Frame(panelX, panelY, panelWidth, 16,
-                WithAlpha(PixelPalette.BorderBright, reveal));
+        surface.Fill(panelX, panelY, panelW, panelH,
+            WithAlpha(selected ? PixelPalette.PanelLight : CardBack, reveal));
+        surface.Frame(panelX, panelY, panelW, panelH,
+            WithAlpha(selected ? PixelPalette.BorderBright : DimBorder, reveal));
 
-            // Dua bulan sabit di dalam panel.
-            DrawCrescent(surface, panelX + 8, y + 4, 6, WithAlpha(PixelPalette.Gold, reveal), 1);
-            DrawCrescent(surface, panelX + panelWidth - 9, y + 4, 6, WithAlpha(PixelPalette.Gold, reveal), -1);
+        if (selected)
+        {
+            surface.Frame(panelX + 1, panelY + 1, panelW - 2, panelH - 2,
+                WithAlpha(PixelPalette.Gold, reveal));
+
+            int bobOff = Mathf.RoundToInt(Mathf.Sin(clock * 3f));
+            DrawCrescent(surface, panelX + 9, y + 4 + bobOff, 6, WithAlpha(PixelPalette.Gold, reveal), 1);
+            DrawCrescent(surface, panelX + panelW - 10, y + 4 + bobOff, 6, WithAlpha(PixelPalette.Gold, reveal), -1);
         }
 
         PixelFont.DrawShadowed(surface, label, leftX, y,
-            WithAlpha(selected ? PixelPalette.Gold : MutedRed, reveal), PixelPalette.TextShadow, 2);
+            WithAlpha(selected ? PixelPalette.Gold : DimText, reveal), PixelPalette.TextShadow, 2);
     }
 
     /// <summary>
@@ -1168,15 +1238,17 @@ public class MainMenuUI : MonoBehaviour
             for (int dx = -1; dx <= 1; dx++)
             {
                 if (dx == 0 && dy == 0) continue;
-                BlitTitle(surface, layer, leftX + dx, y + dy, outline, false);
+                BlitTitle(surface, layer, leftX + dx, y + dy, outline, false, -999f);
             }
         }
 
-        BlitTitle(surface, layer, leftX, y, default, true);
+        // Sapuan kilau melintasi huruf setiap 4 detik.
+        float sweepX = -20f + (Mathf.Repeat(clock, 4f) / 4f) * (width + 40f);
+        BlitTitle(surface, layer, leftX, y, default, true, sweepX);
     }
 
     private static void BlitTitle(PixelSurface surface, PixelSurface layer,
-        int ox, int oy, Color32 flat, bool gradient)
+        int ox, int oy, Color32 flat, bool gradient, float shineX)
     {
         Color32 bottom = new Color32(146, 22, 28, 255);
         Color32 top = new Color32(232, 96, 56, 255);
@@ -1197,7 +1269,16 @@ public class MainMenuUI : MonoBehaviour
             for (int lx = 0; lx < layer.Width; lx++)
             {
                 if (layer.Pixels[ly * layer.Width + lx].a == 0) continue;
-                surface.Px(ox + lx, oy + ly, color);
+
+                // Kilau berjalan: kolom huruf dekat posisi sapuan jadi lebih terang.
+                Color32 pixelColor = color;
+                if (gradient)
+                {
+                    float d = Mathf.Abs(lx - shineX);
+                    if (d < 10f) pixelColor = LerpColor(pixelColor, shine, (1f - d / 10f) * 0.7f);
+                }
+
+                surface.Px(ox + lx, oy + ly, pixelColor);
             }
         }
     }
@@ -1213,43 +1294,89 @@ public class MainMenuUI : MonoBehaviour
     }
 
     /// <summary>
-    /// Latar title screen: bulan darah di belakang judul, kabut dan abu
-    /// melayang, pinus di sudut, labu berkedip, dan vignette gelap di tepi.
+    /// Latar title screen: gradasi langit + bintang berkelip, bulan darah
+    /// berhalo di belakang judul, skyline pinus di horizon, kabut tipis,
+    /// abu melayang lembut, dan vignette gelap di tepi.
     /// </summary>
     private void DrawTitleDecor(PixelSurface surface)
     {
+        DrawSkyGradient(surface);
+        DrawStarfield(surface);
         DrawBloodMoon(surface);
+        DrawPineSkyline(surface);
         DrawFog(surface);
         DrawEmbers(surface);
-
-        DrawPine(surface, 12, 24, 38);
-        DrawPine(surface, 348, 24, 38);
-
-        // Labu berkedip sekali-sekali supaya scene tidak terasa mati.
-        bool blink = Mathf.Repeat(clock + 1.3f, 5.4f) < 0.12f;
-
-        DrawPumpkin(surface, 104, 10, 10, 8, blink);
-        DrawPumpkin(surface, 256, 10, 10, 8, blink);
-
         DrawVignette(surface);
     }
 
-    /// <summary>Bulan darah: lingkaran merah bertingkat yang berdenyut pelan.</summary>
+    /// <summary>Gradasi langit vertikal: ungu gelap di atas ke merah hangat di horizon.</summary>
+    private static void DrawSkyGradient(PixelSurface surface)
+    {
+        var top = new Color32(10, 8, 20, 255);
+        var bottom = new Color32(34, 22, 20, 255);
+
+        for (int y = 0; y < PanelHeight; y++)
+        {
+            float t = y / (float)(PanelHeight - 1);
+            surface.Fill(0, y, PanelWidth, 1, LerpColor(bottom, top, t));
+        }
+    }
+
+    /// <summary>Bintang kecil deterministik yang berkelip pelan di langit atas.</summary>
+    private void DrawStarfield(PixelSurface surface)
+    {
+        for (int i = 0; i < 40; i++)
+        {
+            int x = (i * 47 + 13) % PanelWidth;
+            int y = 118 + (i * 29) % 76;
+            float twinkle = 0.35f + 0.65f * Mathf.Abs(Mathf.Sin(clock * 1.3f + i * 1.7f));
+            byte alpha = (byte)Mathf.RoundToInt(70f + 130f * twinkle);
+
+            surface.Px(x, y, new Color32(210, 215, 235, alpha));
+            if (i % 5 == 0) surface.Px(x + 1, y, new Color32(210, 215, 235, (byte)(alpha / 2)));
+        }
+    }
+
+    /// <summary>Skyline pinus bergerigi di sepanjang bawah layar sebagai kedalaman latar.</summary>
+    private static void DrawPineSkyline(PixelSurface surface)
+    {
+        int idx = 0;
+        for (int x = -6; x < PanelWidth + 6; x += 13, idx++)
+        {
+            int h = 12 + (idx * 37) % 10;
+            DrawPine(surface, x, 0, h);
+        }
+    }
+
+    /// <summary>Bulan darah: lingkaran merah bertingkat yang berdenyut pelan, dengan halo putus-putus berputar.</summary>
     private void DrawBloodMoon(PixelSurface surface)
     {
         int cx = PanelWidth / 2;
         int cy = 132;
-        int pulse = Mathf.RoundToInt(Mathf.Sin(clock * 0.9f) * 1.5f);
-        int radius = 46 + pulse;
+        int pulse = Mathf.RoundToInt(Mathf.Sin(clock * 0.9f));
+        int radius = 40 + pulse;
 
         // Glow luar tipis.
-        DrawDisc(surface, cx, cy, radius + 5, new Color32(70, 14, 18, 60));
-        DrawDisc(surface, cx, cy, radius + 2, new Color32(96, 20, 24, 90));
+        DrawDisc(surface, cx, cy, radius + 5, new Color32(70, 14, 18, 40));
+        DrawDisc(surface, cx, cy, radius + 2, new Color32(96, 20, 24, 60));
 
         // Bulan gelap dengan tepi menyala.
         DrawDisc(surface, cx, cy, radius, new Color32(52, 14, 20, 255));
         DrawRing(surface, cx, cy, radius, 2, new Color32(150, 34, 40, 255));
         DrawRing(surface, cx, cy, radius + 1, 1, new Color32(200, 56, 60, 200));
+
+        // Halo putus-putus yang berputar pelan mengelilingi bulan.
+        int haloR = radius + 9;
+        int haloOffset = Mathf.FloorToInt(clock * 20f);
+        for (int deg = 0; deg < 360; deg += 3)
+        {
+            if ((deg + haloOffset) % 36 >= 18) continue;
+
+            float a = (deg + haloOffset) * Mathf.Deg2Rad;
+            int hx = cx + Mathf.RoundToInt(Mathf.Cos(a) * haloR);
+            int hy = cy + Mathf.RoundToInt(Mathf.Sin(a) * haloR);
+            surface.Px(hx, hy, new Color32(214, 140, 90, 110));
+        }
 
         // Kawah samar.
         DrawDisc(surface, cx - 16, cy + 10, 7, new Color32(44, 11, 16, 255));
@@ -1274,7 +1401,7 @@ public class MainMenuUI : MonoBehaviour
     /// <summary>Partikel abu merah yang melayang naik perlahan.</summary>
     private void DrawEmbers(PixelSurface surface)
     {
-        const int count = 16;
+        const int count = 10;
 
         for (int i = 0; i < count; i++)
         {
@@ -1283,7 +1410,7 @@ public class MainMenuUI : MonoBehaviour
             float x = 18f + Mathf.Repeat(i * 47f + Mathf.Sin(clock * 0.6f + i) * 9f, 324f);
 
             float fade = Mathf.Clamp01(1f - y / 170f);
-            byte alpha = (byte)Mathf.RoundToInt(50 + 120 * fade);
+            byte alpha = (byte)Mathf.RoundToInt(25 + 65 * fade);
 
             surface.Px((int)x, (int)y, new Color32(224, 96, 64, alpha));
 
@@ -1329,39 +1456,7 @@ public class MainMenuUI : MonoBehaviour
         surface.Fill(cx - 1, baseY - 3, 2, Mathf.Max(3, height / 6), TreeDark);
     }
 
-    private static void DrawPumpkin(PixelSurface surface, int cx, int cy, int rx, int ry, bool blink)
-    {
-        Color32 body = new Color32(146, 140, 100, 255);
-        Color32 shade = new Color32(116, 110, 78, 255);
-        Color32 dark = new Color32(10, 8, 16, 255);
-        Color32 stalk = new Color32(70, 92, 52, 255);
 
-        for (int y = -ry; y <= ry; y++)
-        {
-            float t = 1f - (float)(y * y) / (ry * ry);
-            int span = Mathf.RoundToInt(rx * Mathf.Sqrt(Mathf.Max(0f, t)));
-            surface.Fill(cx - span, cy + y, span * 2 + 1, 1, body);
-        }
-
-        surface.Fill(cx, cy - ry + 2, 1, ry * 2 - 3, shade);
-        surface.Fill(cx - rx / 2, cy - ry + 3, 1, ry * 2 - 6, shade);
-        surface.Fill(cx + rx / 2, cy - ry + 3, 1, ry * 2 - 6, shade);
-
-        surface.Fill(cx - 1, cy + ry - 1, 3, 4, stalk);
-
-        if (blink)
-        {
-            surface.Fill(cx - 6, cy + 2, 3, 1, dark);
-            surface.Fill(cx + 4, cy + 2, 3, 1, dark);
-        }
-        else
-        {
-            surface.Fill(cx - 6, cy + 1, 3, 3, dark);
-            surface.Fill(cx + 4, cy + 1, 3, 3, dark);
-        }
-
-        surface.Fill(cx - 4, cy - 4, 9, 2, dark);
-    }
 
     // ------------------------------------------------------------------
     // Cara Main
@@ -1615,8 +1710,17 @@ public class MainMenuUI : MonoBehaviour
 
         DrawSelectionInfo(surface, characters, selected, isUnlocked, price);
 
-        for (int i = 0; i < names.Length; i++)
-            DrawCircleCard(surface, i, i == selected, unlocked[i], characters);
+        if (characters)
+        {
+            for (int i = 0; i < names.Length; i++)
+                DrawCircleCard(surface, i, i == selected, unlocked[i], true);
+        }
+        else
+        {
+            // Senjata memakai kartu gambar lebar seperti kartu arena.
+            for (int i = 0; i < names.Length; i++)
+                DrawWeaponCard(surface, i, i == selected, unlocked[i]);
+        }
 
         DrawBottomBar(surface);
 
@@ -1640,9 +1744,105 @@ public class MainMenuUI : MonoBehaviour
 
         if (noticeTimer > 0f && !string.IsNullOrEmpty(notice))
         {
-            PixelFont.DrawCentered(surface, notice, PanelWidth / 2, NoticeY,
-                ErrorRed, 2, true);
+            if (characters)
+            {
+                PixelFont.DrawCentered(surface, notice, PanelWidth / 2, NoticeY,
+                    ErrorRed, 2, true);
+            }
+            else
+            {
+                // Kartu senjata menempati area notice lama: tampilkan kecil
+                // dengan backing panel tepat di atas kartu.
+                int noticeWidth = PixelFont.Measure(notice, 1) + 10;
+                int noticeX = PanelWidth / 2 - noticeWidth / 2;
+                surface.Fill(noticeX, 92, noticeWidth, 9, new Color32(22, 18, 16, 220));
+                surface.Frame(noticeX, 92, noticeWidth, 9, ErrorRed);
+                PixelFont.DrawCentered(surface, notice, PanelWidth / 2, 93,
+                    ErrorRed, 1, true);
+            }
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Options (volume SFX; tersimpan permanen di PlayerPrefs via GameAudio)
+    // ------------------------------------------------------------------
+
+    private static RectInt OptionsSliderRect()
+    {
+        return new RectInt(150, 118, 108, 6);
+    }
+
+    private static RectInt OptionsTestButtonRect()
+    {
+        return new RectInt(120, 76, 120, 18);
+    }
+
+    private void SetOptionsVolume(float value)
+    {
+        optionsVolume = Mathf.Clamp01(value);
+        GameAudio.SetMasterVolume(optionsVolume);
+        GameAudio.Play("ui_tick");
+    }
+
+    private void AdjustOptionsVolume(float delta)
+    {
+        SetOptionsVolume(optionsVolume + delta);
+    }
+
+    private void DrawOptions(PixelSurface surface)
+    {
+        DrawFog(surface);
+        DrawVignette(surface);
+
+        PixelFont.DrawShadowed(surface, "OPTIONS",
+            NavButtonMargin, 186, PixelPalette.Text, PixelPalette.TextShadow, 2);
+        surface.Fill(NavButtonMargin, 181, PanelWidth - NavButtonMargin * 2, 1, DividerColor);
+        DrawCoinLabel(surface);
+
+        // Panel tengah berisi kontrol volume.
+        const int panelX = 52;
+        const int panelY = 56;
+        const int panelW = 256;
+        const int panelH = 84;
+        surface.Fill(panelX, panelY, panelW, panelH, CardBack);
+        surface.Frame(panelX, panelY, panelW, panelH, DimBorder);
+
+        PixelFont.DrawShadowed(surface, "VOLUME SFX", panelX + 18, 122,
+            Cream, PixelPalette.TextShadow, 2);
+
+        RectInt track = OptionsSliderRect();
+        surface.Fill(track.x, track.y, track.width, track.height, new Color32(40, 34, 28, 255));
+
+        int fillW = Mathf.RoundToInt(track.width * optionsVolume);
+        if (fillW > 0)
+            surface.Fill(track.x, track.y, fillW, track.height, PixelPalette.Gold);
+
+        int knobX = Mathf.Clamp(track.x + fillW - 3, track.x - 3, track.x + track.width - 3);
+        surface.Fill(knobX, track.y - 3, 6, 12, PixelPalette.Gold);
+        surface.Frame(knobX, track.y - 3, 6, 12, new Color32(42, 28, 18, 255));
+
+        string percent = Mathf.RoundToInt(optionsVolume * 100f) + "%";
+        PixelFont.DrawShadowed(surface, percent, track.x + track.width + 8, 120,
+            Cream, PixelPalette.TextShadow, 1);
+
+        surface.Fill(panelX + 18, panelY + 48, panelW - 36, 1, DividerColor);
+
+        RectInt testRect = OptionsTestButtonRect();
+        surface.Fill(testRect.x, testRect.y, testRect.width, testRect.height,
+            optionsHoverTest ? CardBackSelected : CardBack);
+        surface.Frame(testRect.x, testRect.y, testRect.width, testRect.height,
+            optionsHoverTest ? PixelPalette.Gold : DimBorder);
+        PixelFont.DrawCentered(surface, "DENGAR TES", testRect.x + testRect.width / 2, testRect.y + 6,
+            optionsHoverTest ? PixelPalette.Gold : Cream, 1, true);
+
+        PixelFont.DrawCentered(surface, "TERSIMPAN OTOMATIS", PanelWidth / 2, panelY + 8,
+            DimText, 1, true);
+
+        DrawBottomBar(surface);
+        DrawNavButton(surface, BackNavRect(), "KEMBALI", hoverBack, true);
+
+        PixelFont.DrawCentered(surface, "KIRI/KANAN UBAH VOLUME   ESC KEMBALI",
+            PanelWidth / 2, BarHeight + 4, DimText, 1, true);
     }
 
     // ------------------------------------------------------------------
@@ -1962,11 +2162,28 @@ public class MainMenuUI : MonoBehaviour
             Color32 color = i == 0 ? Cream : DimText;
             PixelFont.DrawShadowed(surface, info[i], NavButtonMargin,
                 InfoTopY - i * InfoPitch, color, PixelPalette.TextShadow, 1);
+
+            // Senjata: mini-bar perbandingan di sebelah kanan baris stat
+            // (baris ke-0 adalah trait, baris berikutnya stat numerik).
+            if (!characters && i > 0 && selected >= 0 && selected < WeaponBarRatios.Length &&
+                i - 1 < WeaponBarRatios[selected].Length)
+            {
+                int barX = NavButtonMargin + PixelFont.Measure(info[i], 1) + 6;
+                int barY = InfoTopY - i * InfoPitch + 1;
+                const int barW = 40;
+
+                surface.Fill(barX, barY, barW, 3, new Color32(40, 34, 28, 255));
+                int fillW = Mathf.Max(3, Mathf.RoundToInt(barW * WeaponBarRatios[selected][i - 1]));
+                surface.Fill(barX, barY, Mathf.Min(barW, fillW), 3,
+                    unlocked ? PixelPalette.Gold : DimText);
+            }
         }
 
         // Badge harga dengan ikon koin, selalu terlihat supaya pemain tahu
-        // apa yang bisa dibeli.
-        int badgeY = InfoTopY - info.Length * InfoPitch - 5;
+        // apa yang bisa dibeli. Di layar senjata badge duduk di baris
+        // tersendiri tepat di bawah nama terpilih (y158) supaya tidak
+        // terjepit antara info dan kartu pilihan.
+        int badgeY = characters ? InfoTopY - info.Length * InfoPitch - 5 : 158;
 
         if (price > 0 && !unlocked)
         {
@@ -2002,6 +2219,50 @@ public class MainMenuUI : MonoBehaviour
     {
         DrawDisc(surface, cx, cy, 2, PixelPalette.Gold);
         surface.Px(cx, cy, new Color32(180, 130, 40, 255));
+    }
+
+    /// <summary>
+    /// Satu kotak pilihan senjata (gaya 20 Minutes Till Dawn): teks saja
+    /// tanpa gambar senjata — nama di atas garis, status/harga di bawahnya.
+    /// Terpilih = border emas berdenyut; terkunci = teks meredup.
+    /// </summary>
+    private void DrawWeaponCard(PixelSurface surface, int index, bool selected, bool unlocked)
+    {
+        RectInt rect = WeaponCardRect(index);
+
+        if (selected)
+        {
+            surface.Fill(rect.x - 2, rect.y - 2, rect.width + 4, rect.height + 4,
+                new Color32(120, 80, 30, 70));
+        }
+
+        Color32 border = selected
+            ? (Mathf.Sin(clock * 4.2f) > 0f ? PixelPalette.Gold : PixelPalette.RedLight)
+            : DimBorder;
+        surface.Fill(rect.x, rect.y, rect.width, rect.height, border);
+
+        Color32 back = !unlocked
+            ? new Color32(24, 26, 40, 255)
+            : selected ? CardBackSelected : CardBack;
+        surface.Fill(rect.x + 2, rect.y + 2, rect.width - 4, rect.height - 4, back);
+        surface.Frame(rect.x + 2, rect.y + 2, rect.width - 4, rect.height - 4,
+            new Color32(90, 72, 50, 180));
+
+        int centerX = rect.x + rect.width / 2;
+
+        Color32 nameColor = !unlocked ? DimText
+            : selected ? PixelPalette.Gold : Cream;
+        PixelFont.DrawCentered(surface, WeaponNames[index], centerX,
+            rect.y + 29, nameColor, 1, true);
+
+        surface.Fill(rect.x + 5, rect.y + 22, rect.width - 10, 1, DividerColor);
+
+        int price = WeaponPrices[index];
+        string status = unlocked ? "TERBUKA" : price > 0 ? "HARGA " + price : "TERKUNCI";
+        Color32 statusColor = unlocked ? DimText
+            : price > 0 ? PixelPalette.Gold : DimText;
+        PixelFont.DrawCentered(surface, status, centerX,
+            rect.y + 11, statusColor, 1, true);
     }
 
     private void DrawCircleCard(PixelSurface surface, int index, bool selected,
@@ -2465,44 +2726,9 @@ public class MainMenuUI : MonoBehaviour
             }
         }
 
-        // Ikon senjata di lingkaran pilihan memakai sprite senjata asli,
-        // sama dengan yang dipegang player saat run.
-        if (weaponIcons != null)
-        {
-            for (int i = 0; i < weaponIcons.Length; i++)
-            {
-                Sprite icon = WeaponSpriteFor(i);
-                bool show = screen == MenuScreen.Weapon && icon != null &&
-                    i < weaponUnlocked.Length && weaponUnlocked[i];
-                if (!show)
-                {
-                    weaponIcons[i].enabled = false;
-                    continue;
-                }
-
-                PlaceSpriteFitted(weaponIcons[i], icon, sortingOrder + 2,
-                    CircleX(i), CircleCenterY, WeaponIconMaxWidth, WeaponIconMaxHeight);
-            }
-        }
-
-        // Preview besar senjata terpilih di layar Pilih Senjata (tetap
-        // tampil walau senjata masih terkunci, supaya bentuknya bisa dilihat
-        // sebelum dibeli).
-        if (weaponPreviewRenderer != null)
-        {
-            Sprite weapon = screen == MenuScreen.Weapon ? WeaponSpriteFor(weaponIndex) : null;
-            if (weapon == null)
-            {
-                weaponPreviewRenderer.enabled = false;
-            }
-            else
-            {
-                int weaponBob = Mathf.RoundToInt(Mathf.Sin(clock * 2.2f + 1.1f) * 1.2f);
-                PlaceSpriteFitted(weaponPreviewRenderer, weapon, sortingOrder + 1,
-                    WeaponPreviewCenterX, WeaponPreviewCenterY + weaponBob,
-                    WeaponPreviewWidth, WeaponPreviewHeight);
-            }
-        }
+        // Senjata tidak digambar di menu lagi (layout 20 Minutes Till Dawn):
+        // pilihan hanya kotak teks dan preview besar sudah dihapus. Senjata
+        // hanya terlihat saat gameplay.
 
         if (!selectionScreen && portraitRenderer != null) portraitRenderer.enabled = false;
     }
@@ -2819,8 +3045,8 @@ public class MainMenuUI : MonoBehaviour
     private static RectInt TitleRowRect(int index)
     {
         int y = MenuFirstY - index * MenuPitch;
-        int width = PixelFont.Measure(TitleLabels[index], 2) + 44;
-        return new RectInt(PanelWidth / 2 - width / 2, y - 3, width, 16);
+        int width = PixelFont.Measure(TitleLabels[index], 2) + 40;
+        return new RectInt(PanelWidth / 2 - width / 2, y - 4, width, 18);
     }
 
     private static int CircleX(int index)
@@ -2835,6 +3061,20 @@ public class MainMenuUI : MonoBehaviour
             CircleCenterY - CircleRingRadius,
             CircleRingRadius * 2 + 1,
             CircleRingRadius * 2 + 1);
+    }
+
+    /// <summary>
+    /// Rect kotak pilihan senjata ke-i di layar Pilih Senjata. Lebar berasal
+    /// dari jumlah senjata dalam zona kiri selebar WeaponCardsTotalWidth
+    /// (berhenti sebelum potret karakter), jadi kotak otomatis menyempit
+    /// kalau kelak ada senjata ke-5 dst.
+    /// </summary>
+    private static RectInt WeaponCardRect(int index)
+    {
+        int count = Mathf.Max(1, WeaponNames.Length);
+        int width = (WeaponCardsTotalWidth - (count - 1) * WeaponCardGap) / count;
+        int x = NavButtonMargin + index * (width + WeaponCardGap);
+        return new RectInt(x, WeaponCardBottomY, width, WeaponCardHeight);
     }
 
     /// <summary>

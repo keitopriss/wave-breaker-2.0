@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -150,7 +151,7 @@ public static class SniperSpriteSetup
         Texture2D texture = surface.ToTexture(Path.GetFileNameWithoutExtension(fileName));
 
         File.WriteAllBytes(path, texture.EncodeToPNG());
-        Object.DestroyImmediate(texture);
+        UnityEngine.Object.DestroyImmediate(texture);
 
         AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
 
@@ -163,5 +164,20 @@ public static class SniperSpriteSetup
         importer.spritePivot = new Vector2(GripX / (float)W, GripY / (float)H);
         importer.filterMode = FilterMode.Point;
         importer.SaveAndReimport();
+
+        // Unity 6 tidak lagi mengekspos spriteAlignment lewat API
+        // TextureImporter, padahal pivot custom hanya dihormati kalau
+        // alignment == Custom (9) di file .meta. Patch baris alignment
+        // utama (indent 2 spasi, bukan yang di dalam spriteSheet).
+        string metaPath = path + ".meta";
+        string meta = File.ReadAllText(metaPath);
+        const string needle = "\n  alignment: 0\n";
+        int at = meta.IndexOf(needle, StringComparison.Ordinal);
+        if (at >= 0)
+        {
+            meta = meta.Substring(0, at) + "\n  alignment: 9\n" + meta.Substring(at + needle.Length);
+            File.WriteAllText(metaPath, meta);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+        }
     }
 }
